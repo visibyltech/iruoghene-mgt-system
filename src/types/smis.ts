@@ -1,7 +1,7 @@
 export const SCHOOL_LOGO_URL = '/assets/aistudio/IMG-20261215-WA0012_c7a9d593.jpg';
 export const SCHOOL_NAME = 'Iruoghene Demonstration School';
 export const SCHOOL_MOTTO = 'IN GOD WE GROW';
-export const SUPER_ADMIN_EMAIL = 'usitakatelvin@gmail.com';
+export const SUPER_ADMIN_EMAIL = 'iruoghenedemonstrationschool@gmail.com';
 
 export type SchoolSection = 'nursery' | 'primary' | 'secondary';
 export type TermName = 'First Term' | 'Second Term' | 'Third Term';
