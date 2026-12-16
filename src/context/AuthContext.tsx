@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   onAuthStateChanged,
-  signInWithPopup,
+  signInWithEmailAndPassword,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -14,7 +14,7 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import {
   ROLE_PERMISSION_PRESETS,
   type StaffInvite,
@@ -29,7 +29,7 @@ interface AuthContextValue {
   isSuperAdmin: boolean;
   accessDeniedEmail: string | null;
   authError: string | null;
-  signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   logAudit: (
     action: string,
@@ -183,12 +183,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return unsubscribe;
   }, [resolveStaffIdentity]);
 
-  const signInWithGoogle = async () => {
+  const signInWithEmail = async (email: string, password: string) => {
     setAuthError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Google sign-in cancelled or failed.');
+      setAuthError(err instanceof Error ? err.message : 'Email/password sign-in failed.');
     }
   };
 
@@ -235,7 +235,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         isSuperAdmin,
         accessDeniedEmail,
         authError,
-        signInWithGoogle,
+        signInWithEmail,
         logout,
         logAudit,
         refreshProfile,
