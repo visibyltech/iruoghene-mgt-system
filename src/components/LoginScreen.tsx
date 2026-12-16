@@ -4,7 +4,7 @@ import { SCHOOL_LOGO_URL, SCHOOL_MOTTO, SCHOOL_NAME } from '../types/smis';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface LoginScreenProps {
-  onSignIn: () => Promise<void>;
+  onSignIn: (email: string, password: string) => Promise<void>;
   error: string | null;
   accessDeniedEmail: string | null;
   onSignOut: () => Promise<void>;
@@ -17,11 +17,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   onSignOut,
 }) => {
   const [signingIn, setSigningIn] = useState(false);
+  const [email, setEmail] = useState('iruoghenedemonstrationschool@gmail.com');
+  const [password, setPassword] = useState('');
 
-  const handleGoogleLogin = async () => {
+  const handleEmailLogin = async (event: React.FormEvent) => {
+    event.preventDefault();
     setSigningIn(true);
     try {
-      await onSignIn();
+      await onSignIn(email, password);
     } finally {
       setSigningIn(false);
     }
@@ -120,7 +123,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               Access Management Console
             </h2>
             <p className="mt-2 text-sm text-[#4E6554] leading-relaxed">
-              Sign in with your authorised Google Workspace or institutional staff email to open
+              Sign in with your authorised institutional email and password to open
               your assigned portal.
             </p>
 
@@ -140,7 +143,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       onClick={onSignOut}
                       className="mt-3 rounded-lg bg-[#0B4217] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#118A27] cursor-pointer"
                     >
-                      Switch Google Account
+                      Sign Out
                     </button>
                   </div>
                 </div>
@@ -154,16 +157,26 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={handleGoogleLogin}
-                  disabled={signingIn}
-                  className="mt-6 w-full flex items-center justify-center gap-3 rounded-xl bg-[#0B4217] px-5 py-3.5 text-sm font-semibold text-white hover:bg-[#118A27] disabled:opacity-60 transition-colors cursor-pointer"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>{signingIn ? 'Verifying Credentials...' : 'Sign In with Google'}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                <form onSubmit={handleEmailLogin} className="mt-6 space-y-3">
+                  <label className="block text-sm font-medium text-[#0D2112]">
+                    Email address
+                    <input type="email" required autoComplete="username" value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-[#D8E6DC] px-3 py-3 text-sm" />
+                  </label>
+                  <label className="block text-sm font-medium text-[#0D2112]">
+                    Password
+                    <input type="password" required autoComplete="current-password" value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-[#D8E6DC] px-3 py-3 text-sm" />
+                  </label>
+                  <button type="submit" disabled={signingIn}
+                    className="w-full flex items-center justify-center gap-3 rounded-xl bg-[#0B4217] px-5 py-3.5 text-sm font-semibold text-white hover:bg-[#118A27] disabled:opacity-60 transition-colors cursor-pointer">
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>{signingIn ? 'Signing in…' : 'Sign In with Email'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </form>
               </>
             )}
 
