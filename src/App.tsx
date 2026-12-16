@@ -115,7 +115,7 @@ const SMISWorkspace: React.FC = () => {
     isSuperAdmin,
     accessDeniedEmail,
     authError,
-    signInWithGoogle,
+    signInWithEmail,
     logout,
     logAudit,
   } = useAuth();
@@ -353,7 +353,7 @@ const SMISWorkspace: React.FC = () => {
     return (
       <>
         <LoginScreen
-          onSignIn={signInWithGoogle}
+          onSignIn={signInWithEmail}
           error={authError}
           accessDeniedEmail={accessDeniedEmail}
           onSignOut={logout}
