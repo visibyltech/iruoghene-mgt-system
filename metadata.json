@@ -1,0 +1,6 @@
+{
+  "name": "Iruoghene Demonstration School SMIS",
+  "description": "Private School Management Information System for Iruoghene Demonstration School, Nigeria — In God We Grow.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

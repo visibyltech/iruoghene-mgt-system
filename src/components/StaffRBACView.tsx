@@ -1,0 +1,759 @@
+import React, { useState } from 'react';
+import { Shield, UserPlus, Building2, Check, Save, Trash2 } from 'lucide-react';
+import {
+  ROLE_PERMISSION_PRESETS,
+  type Department,
+  type PermissionSet,
+  type SchoolClass,
+  type SchoolSection,
+  type StaffInvite,
+  type StaffProfile,
+  type StaffRole,
+} from '../types/smis';
+import {
+  createDocumentWithId,
+  deleteDocumentById,
+  updateDocumentFields,
+  upsertDocument,
+} from '../services/smisData';
+import { useAuth } from '../context/AuthContext';
+
+interface StaffRBACViewProps {
+  departments: Department[];
+  staffList: StaffProfile[];
+  staffInvites: StaffInvite[];
+  classes: SchoolClass[];
+  onRefresh: () => Promise<void>;
+}
+
+const PERMISSION_KEYS: (keyof PermissionSet)[] = [
+  'view',
+  'create',
+  'edit',
+  'approve',
+  'publish',
+  'export',
+  'delete',
+];
+
+const ROLE_OPTIONS: { value: StaffRole; label: string }[] = [
+  { value: 'admin', label: 'School Administrator' },
+  { value: 'teacher', label: 'Classroom / Subject Teacher' },
+  { value: 'bursar', label: 'Finance & Bursar Officer' },
+  { value: 'exam_officer', label: 'Examinations Officer' },
+  { value: 'admissions_officer', label: 'Admissions Registrar' },
+  { value: 'hr_officer', label: 'HR & Payroll Officer' },
+  { value: 'welfare_officer', label: 'Student Affairs & Welfare' },
+  { value: 'librarian', label: 'School Librarian' },
+  { value: 'transport_officer', label: 'Transport Coordinator' },
+  { value: 'operations_officer', label: 'Inventory & Operations' },
+  { value: 'super_admin', label: 'Co-Super Admin' },
+];
+
+export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
+  departments,
+  staffList,
+  staffInvites,
+  classes,
+  onRefresh,
+}) => {
+  const { isSuperAdmin, logAudit } = useAuth();
+  const [activeTab, setActiveTab] = useState<'staff' | 'invites' | 'departments'>('staff');
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  // New Staff Invite Form
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteName, setInviteName] = useState('');
+  const [invitePhone, setInvitePhone] = useState('');
+  const [inviteStaffNo, setInviteStaffNo] = useState(`IDS/STF/${String(staffList.length + staffInvites.length + 1).padStart(3, '0')}`);
+  const [inviteDept, setInviteDept] = useState(departments[0]?.id || 'dept_academic');
+  const [inviteRole, setInviteRole] = useState<StaffRole>('teacher');
+  const [inviteSection, setInviteSection] = useState<'all' | SchoolSection>('primary');
+  const [inviteClasses, setInviteClasses] = useState<string[]>([]);
+  const [inviteSubjects, setInviteSubjects] = useState('Mathematics, English Language');
+  const [inviteSalary, setInviteSalary] = useState('120000');
+  const [invitePerms, setInvitePerms] = useState<PermissionSet>(ROLE_PERMISSION_PRESETS.teacher);
+
+  // New Department Form
+  const [deptName, setDeptName] = useState('');
+  const [deptCode, setDeptCode] = useState('');
+  const [deptHead, setDeptHead] = useState('');
+  const [deptDesc, setDeptDesc] = useState('');
+
+  // Editing existing staff
+  const [editingStaff, setEditingStaff] = useState<StaffProfile | null>(null);
+
+  const handleRoleChange = (role: StaffRole) => {
+    setInviteRole(role);
+    setInvitePerms({ ...ROLE_PERMISSION_PRESETS[role] });
+  };
+
+  const handleCreateInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const emailClean = inviteEmail.trim().toLowerCase();
+    if (!emailClean || !inviteName.trim()) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await createDocumentWithId(
+        'staff_invites',
+        emailClean,
+        {
+          email: emailClean,
+          fullName: inviteName.trim(),
+          staffNumber: inviteStaffNo.trim(),
+          phone: invitePhone.trim(),
+          departmentId: inviteDept,
+          role: inviteRole,
+          assignedSection: inviteSection,
+          assignedClasses: inviteClasses,
+          assignedSubjects: inviteSubjects
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+          permissions: invitePerms,
+          salaryBasic: Number(inviteSalary) || 0,
+          status: 'pending',
+        },
+        false
+      );
+      await logAudit(
+        'AUTHORISED_STAFF_INVITE',
+        'staff_invites',
+        emailClean,
+        `Authorised ${inviteName} (${inviteRole}) in ${inviteDept}`
+      );
+      setInviteEmail('');
+      setInviteName('');
+      setInvitePhone('');
+      setInviteClasses([]);
+      setFeedback(`Staff invitation created for ${emailClean}. They will receive their exact role and permissions on Google sign-in.`);
+      await onRefresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveStaffEdit = async () => {
+    if (!editingStaff) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await updateDocumentFields('staff', editingStaff.id, {
+        fullName: editingStaff.fullName,
+        departmentId: editingStaff.departmentId,
+        role: editingStaff.role,
+        assignedSection: editingStaff.assignedSection,
+        assignedClasses: editingStaff.assignedClasses,
+        assignedSubjects: editingStaff.assignedSubjects,
+        permissions: editingStaff.permissions,
+        salaryBasic: editingStaff.salaryBasic,
+        status: editingStaff.status,
+      });
+      await logAudit(
+        'UPDATED_STAFF_RBAC',
+        'staff',
+        editingStaff.id,
+        `Updated role (${editingStaff.role}) & permissions for ${editingStaff.fullName}`
+      );
+      setFeedback(`Saved updated access controls for ${editingStaff.fullName}.`);
+      setEditingStaff(null);
+      await onRefresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreateDepartment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = deptCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (!deptName.trim() || !code) return;
+    setBusy(true);
+    try {
+      const id = `dept_${code.toLowerCase()}`;
+      await upsertDocument('departments', id, {
+        name: deptName.trim(),
+        code,
+        headName: deptHead.trim() || 'Assigned Officer',
+        description: deptDesc.trim() || 'Institutional operational department',
+        status: 'active',
+      });
+      await logAudit('CREATED_DEPARTMENT', 'departments', id, `Created department ${deptName} (${code})`);
+      setDeptName('');
+      setDeptCode('');
+      setDeptHead('');
+      setDeptDesc('');
+      setFeedback(`Department "${deptName}" created.`);
+      await onRefresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRevokeInvite = async (email: string) => {
+    setBusy(true);
+    try {
+      await deleteDocumentById('staff_invites', email);
+      await logAudit('REVOKED_STAFF_INVITE', 'staff_invites', email, `Removed staff invite ${email}`);
+      await onRefresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6 animate-settle">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-[#D8E6DC] bg-white p-6">
+        <div>
+          <h1 className="text-xl font-bold text-[#0D2112]">
+            Super Admin Governance, Departments & RBAC
+          </h1>
+          <p className="text-xs text-[#4E6554] mt-1">
+            Create departments, onboard authorised staff accounts, assign classes, and configure granular permissions.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1 rounded-lg bg-[#EDF5EF] p-1">
+          {[
+            { id: 'staff', label: `Active Staff (${staffList.length})` },
+            { id: 'invites', label: `Authorised Onboarding (${staffInvites.length})` },
+            { id: 'departments', label: `Departments (${departments.length})` },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id as typeof activeTab)}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === tab.id
+                  ? 'bg-white text-[#0B4217] shadow-xs'
+                  : 'text-[#4E6554] hover:text-[#0D2112]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {feedback && (
+        <div className="rounded-xl border border-[#118A27]/30 bg-[#EDF5EF] px-4 py-3 text-xs font-medium text-[#0B4217] flex items-center justify-between">
+          <span>{feedback}</span>
+          <button type="button" onClick={() => setFeedback(null)} className="underline ml-4 cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {activeTab === 'staff' && (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-[#D8E6DC] bg-white overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#F6FAF7] border-b border-[#D8E6DC] text-[#4E6554]">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Staff Member</th>
+                    <th className="px-4 py-3 font-semibold">Department & Role</th>
+                    <th className="px-4 py-3 font-semibold">Assigned Classes</th>
+                    <th className="px-4 py-3 font-semibold">Granular Permissions</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 font-semibold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#D8E6DC]">
+                  {staffList.map((staff) => {
+                    const dept = departments.find((d) => d.id === staff.departmentId);
+                    const activePerms = PERMISSION_KEYS.filter((k) => staff.permissions?.[k]);
+                    return (
+                      <tr key={staff.id} className="hover:bg-[#F6FAF7]">
+                        <td className="px-4 py-3">
+                          <p className="font-semibold text-[#0D2112]">{staff.fullName}</p>
+                          <p className="text-[11px] text-[#4E6554] font-mono">
+                            {staff.staffNumber} · {staff.email}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-[#0D2112]">{dept?.name || staff.departmentId}</p>
+                          <p className="text-[11px] text-[#118A27] capitalize">
+                            {staff.role.replace('_', ' ')} · {staff.assignedSection}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 text-[#4E6554]">
+                          {staff.assignedClasses?.length
+                            ? staff.assignedClasses
+                                .map((cid) => classes.find((c) => c.id === cid)?.name || cid)
+                                .join(', ')
+                            : 'All / Institutional'}
+                        </td>
+                        <td className="px-4 py-3 text-[#4E6554]">
+                          {activePerms.join(' · ')}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`font-semibold capitalize ${
+                              staff.status === 'active' ? 'text-[#118A27]' : 'text-amber-700'
+                            }`}
+                          >
+                            {staff.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {isSuperAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => setEditingStaff({ ...staff })}
+                              className="rounded-lg border border-[#D8E6DC] px-3 py-1.5 text-xs font-semibold text-[#0B4217] hover:bg-[#EDF5EF] cursor-pointer"
+                            >
+                              Configure
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {editingStaff && (
+            <div className="rounded-xl border border-[#118A27] bg-white p-6 space-y-5">
+              <div className="flex items-center justify-between border-b border-[#D8E6DC] pb-3">
+                <div className="flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-[#118A27]" />
+                  <h3 className="text-base font-semibold text-[#0D2112]">
+                    Configure Permissions — {editingStaff.fullName}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingStaff(null)}
+                  className="text-xs text-[#4E6554] hover:text-[#0D2112] cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#4E6554] mb-1">Department</label>
+                  <select
+                    value={editingStaff.departmentId}
+                    onChange={(e) =>
+                      setEditingStaff({ ...editingStaff, departmentId: e.target.value })
+                    }
+                    className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs bg-white"
+                  >
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.id}>{d.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4E6554] mb-1">Role</label>
+                  <select
+                    value={editingStaff.role}
+                    onChange={(e) => {
+                      const role = e.target.value as StaffRole;
+                      setEditingStaff({
+                        ...editingStaff,
+                        role,
+                        permissions: { ...ROLE_PERMISSION_PRESETS[role] },
+                      });
+                    }}
+                    className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs bg-white"
+                  >
+                    {ROLE_OPTIONS.map((r) => (
+                      <option key={r.value} value={r.value}>{r.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4E6554] mb-1">Account Status</label>
+                  <select
+                    value={editingStaff.status}
+                    onChange={(e) =>
+                      setEditingStaff({
+                        ...editingStaff,
+                        status: e.target.value as StaffProfile['status'],
+                      })
+                    }
+                    className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs bg-white"
+                  >
+                    <option value="active">Active</option>
+                    <option value="on_leave">On Leave</option>
+                    <option value="suspended">Suspended</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-[#0D2112] mb-2">
+                  Granular Capabilities
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {PERMISSION_KEYS.map((perm) => (
+                    <label
+                      key={perm}
+                      className="flex items-center gap-2 rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs cursor-pointer hover:bg-[#F6FAF7]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingStaff.permissions?.[perm])}
+                        onChange={(e) =>
+                          setEditingStaff({
+                            ...editingStaff,
+                            permissions: {
+                              ...editingStaff.permissions,
+                              [perm]: e.target.checked,
+                            },
+                          })
+                        }
+                        className="accent-[#118A27]"
+                      />
+                      <span className="capitalize font-medium text-[#0D2112]">{perm}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-[#0D2112] mb-2">
+                  Assigned Classes (for Teacher Scoping)
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {classes.map((cls) => {
+                    const selected = editingStaff.assignedClasses?.includes(cls.id);
+                    return (
+                      <button
+                        key={cls.id}
+                        type="button"
+                        onClick={() => {
+                          const current = editingStaff.assignedClasses || [];
+                          setEditingStaff({
+                            ...editingStaff,
+                            assignedClasses: selected
+                              ? current.filter((id) => id !== cls.id)
+                              : [...current, cls.id],
+                          });
+                        }}
+                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                          selected
+                            ? 'border-[#118A27] bg-[#118A27] text-white'
+                            : 'border-[#D8E6DC] bg-white text-[#4E6554]'
+                        }`}
+                      >
+                        {cls.name} {cls.arm}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSaveStaffEdit}
+                  disabled={busy}
+                  className="flex items-center gap-2 rounded-lg bg-[#0B4217] px-4 py-2 text-xs font-semibold text-white hover:bg-[#118A27] cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save Permissions & Assignments</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'invites' && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={handleCreateInvite}
+            className="lg:col-span-6 rounded-xl border border-[#D8E6DC] bg-white p-6 space-y-4"
+          >
+            <div className="flex items-center gap-2">
+              <UserPlus className="w-4 h-4 text-[#118A27]" />
+              <h2 className="text-base font-semibold text-[#0D2112]">
+                Authorise New Staff Account
+              </h2>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#4E6554] mb-1">Full Name</label>
+                <input
+                  required
+                  value={inviteName}
+                  onChange={(e) => setInviteName(e.target.value)}
+                  placeholder="Mrs. Grace Okafor"
+                  className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4E6554] mb-1">Staff Google Email</label>
+                <input
+                  required
+                  type="email"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  placeholder="grace.okafor@gmail.com"
+                  className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4E6554] mb-1">Staff ID Number</label>
+                <input
+                  required
+                  value={inviteStaffNo}
+                  onChange={(e) => setInviteStaffNo(e.target.value)}
+                  className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4E6554] mb-1">Phone Number</label>
+                <input
+                  value={invitePhone}
+                  onChange={(e) => setInvitePhone(e.target.value)}
+                  placeholder="08030000000"
+                  className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4E6554] mb-1">Department</label>
+                <select
+                  value={inviteDept}
+                  onChange={(e) => setInviteDept(e.target.value)}
+                  className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs bg-white"
+                >
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4E6554] mb-1">Role</label>
+                <select
+                  value={inviteRole}
+                  onChange={(e) => handleRoleChange(e.target.value as StaffRole)}
+                  className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs bg-white"
+                >
+                  {ROLE_OPTIONS.map((r) => (
+                    <option key={r.value} value={r.value}>{r.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4E6554] mb-1">Assigned Section</label>
+                <select
+                  value={inviteSection}
+                  onChange={(e) => setInviteSection(e.target.value as 'all' | SchoolSection)}
+                  className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs bg-white"
+                >
+                  <option value="all">All Sections</option>
+                  <option value="nursery">Nursery</option>
+                  <option value="primary">Primary</option>
+                  <option value="secondary">Secondary</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4E6554] mb-1">Monthly Basic Salary (₦)</label>
+                <input
+                  type="number"
+                  value={inviteSalary}
+                  onChange={(e) => setInviteSalary(e.target.value)}
+                  className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs font-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#4E6554] mb-1">
+                Assigned Subjects (comma separated)
+              </label>
+              <input
+                value={inviteSubjects}
+                onChange={(e) => setInviteSubjects(e.target.value)}
+                className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div>
+              <p className="text-xs font-medium text-[#4E6554] mb-1.5">Assigned Classes</p>
+              <div className="flex flex-wrap gap-1.5">
+                {classes.map((cls) => {
+                  const selected = inviteClasses.includes(cls.id);
+                  return (
+                    <button
+                      key={cls.id}
+                      type="button"
+                      onClick={() =>
+                        setInviteClasses(
+                          selected
+                            ? inviteClasses.filter((id) => id !== cls.id)
+                            : [...inviteClasses, cls.id]
+                        )
+                      }
+                      className={`rounded-md border px-2 py-1 text-[11px] font-medium cursor-pointer ${
+                        selected
+                          ? 'border-[#118A27] bg-[#118A27] text-white'
+                          : 'border-[#D8E6DC] text-[#4E6554]'
+                      }`}
+                    >
+                      {cls.name} {cls.arm}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-medium text-[#4E6554] mb-1.5">Granular Permissions</p>
+              <div className="flex flex-wrap gap-2">
+                {PERMISSION_KEYS.map((perm) => (
+                  <label key={perm} className="flex items-center gap-1.5 text-xs text-[#0D2112]">
+                    <input
+                      type="checkbox"
+                      checked={invitePerms[perm]}
+                      onChange={(e) =>
+                        setInvitePerms({ ...invitePerms, [perm]: e.target.checked })
+                      }
+                      className="accent-[#118A27]"
+                    />
+                    <span className="capitalize">{perm}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#0B4217] py-2.5 text-xs font-semibold text-white hover:bg-[#118A27] cursor-pointer"
+            >
+              <Check className="w-4 h-4" />
+              <span>Authorise Staff Account</span>
+            </button>
+          </form>
+
+          <div className="lg:col-span-6 rounded-xl border border-[#D8E6DC] bg-white p-6">
+            <h2 className="text-base font-semibold text-[#0D2112] mb-3">
+              Staff Onboarding Queue
+            </h2>
+            {staffInvites.length === 0 ? (
+              <p className="text-xs text-[#4E6554]">
+                No pending or claimed staff invitations yet. Add an email on the left so staff can sign in securely.
+              </p>
+            ) : (
+              <div className="divide-y divide-[#D8E6DC]">
+                {staffInvites.map((inv) => (
+                  <div key={inv.id} className="py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#0D2112] truncate">{inv.fullName}</p>
+                      <p className="text-[11px] text-[#4E6554] font-mono truncate">
+                        {inv.email} · {inv.role.replace('_', ' ')} · {inv.status}
+                      </p>
+                    </div>
+                    {isSuperAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => handleRevokeInvite(inv.id)}
+                        className="p-1.5 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
+                        aria-label="Revoke invite"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'departments' && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={handleCreateDepartment}
+            className="lg:col-span-5 rounded-xl border border-[#D8E6DC] bg-white p-6 space-y-4"
+          >
+            <div className="flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#118A27]" />
+              <h2 className="text-base font-semibold text-[#0D2112]">Create Department</h2>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4E6554] mb-1">Department Name</label>
+              <input
+                required
+                value={deptName}
+                onChange={(e) => setDeptName(e.target.value)}
+                placeholder="ICT & E-Learning Department"
+                className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs"
+              />
+            </div>
+            <div className="grid gap-3 grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#4E6554] mb-1">Code</label>
+                <input
+                  required
+                  value={deptCode}
+                  onChange={(e) => setDeptCode(e.target.value.toUpperCase())}
+                  placeholder="ICT"
+                  className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4E6554] mb-1">Head of Dept</label>
+                <input
+                  value={deptHead}
+                  onChange={(e) => setDeptHead(e.target.value)}
+                  placeholder="Head Officer"
+                  className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4E6554] mb-1">Mandate / Description</label>
+              <textarea
+                rows={2}
+                value={deptDesc}
+                onChange={(e) => setDeptDesc(e.target.value)}
+                className="w-full rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full rounded-lg bg-[#0B4217] py-2.5 text-xs font-semibold text-white hover:bg-[#118A27] cursor-pointer"
+            >
+              Create Department
+            </button>
+          </form>
+
+          <div className="lg:col-span-7 rounded-xl border border-[#D8E6DC] bg-white p-6">
+            <h2 className="text-base font-semibold text-[#0D2112] mb-4">
+              School Departments ({departments.length})
+            </h2>
+            <div className="divide-y divide-[#D8E6DC]">
+              {departments.map((d) => (
+                <div key={d.id} className="py-3 flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold text-[#0D2112]">{d.name}</p>
+                    <p className="text-xs text-[#4E6554] mt-0.5">{d.description}</p>
+                    <p className="text-[11px] text-[#118A27] mt-1 font-mono">
+                      Code: {d.code} · Head: {d.headName}
+                    </p>
+                  </div>
+                  <span className="text-xs font-semibold text-[#118A27] capitalize shrink-0">
+                    {d.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

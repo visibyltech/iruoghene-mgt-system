@@ -1,0 +1,638 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  LayoutDashboard,
+  Building2,
+  GraduationCap,
+  Users,
+  BookOpen,
+  Award,
+  FileCheck2,
+  Wallet,
+  MessageSquare,
+  Globe,
+  Shield,
+  History,
+  LogOut,
+  Menu,
+  X,
+  RefreshCw,
+  Library,
+  Bus,
+  Package,
+  HeartHandshake,
+  Briefcase,
+} from 'lucide-react';
+import { where } from 'firebase/firestore';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { LoginScreen } from './components/LoginScreen';
+import { LoadingScreen } from './components/LoadingScreen';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { OverviewDashboard } from './components/OverviewDashboard';
+import { StaffRBACView } from './components/StaffRBACView';
+import { AuditLogsView } from './components/AuditLogsView';
+import { TeacherClassPortal } from './components/TeacherClassPortal';
+import { StudentManagementView } from './components/StudentManagementView';
+import { ExaminationsView } from './components/ExaminationsView';
+import { FinancePaystackView } from './components/FinancePaystackView';
+import { AdmissionsView } from './components/AdmissionsView';
+import { SmsNotificationsView } from './components/SmsNotificationsView';
+import { WebsiteSyncView } from './components/WebsiteSyncView';
+import { DepartmentPortalsView } from './components/DepartmentPortalsView';
+import {
+  fetchCollection,
+  fetchOrderedCollection,
+  initializeSchoolBaseline,
+} from './services/smisData';
+import {
+  SCHOOL_LOGO_URL,
+  SCHOOL_MOTTO,
+  SCHOOL_NAME,
+  type AdmissionApplication,
+  type AnnouncementItem,
+  type Assessment,
+  type AttendanceRecord,
+  type AuditLogItem,
+  type CalendarEvent,
+  type Department,
+  type DisciplineRecord,
+  type ExpenseRecord,
+  type FeeStructure,
+  type FinancialTransaction,
+  type HomeworkItem,
+  type InventoryAsset,
+  type LibraryBook,
+  type ParentPortalAccount,
+  type PayrollRecord,
+  type PortalRoute,
+  type SchoolClass,
+  type SchoolSettings,
+  type SmsLogRecord,
+  type StaffAttendanceRecord,
+  type StaffInvite,
+  type StaffProfile,
+  type Student,
+  type TimetableSlot,
+  type TransportRoute,
+} from './types/smis';
+
+interface NavItem {
+  id: PortalRoute;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  group: string;
+}
+
+const VALID_ROUTES: PortalRoute[] = [
+  'overview',
+  'teachers',
+  'students',
+  'examinations',
+  'admissions',
+  'finance',
+  'sms',
+  'website_sync',
+  'secretariat',
+  'academic',
+  'hr_payroll',
+  'welfare',
+  'library',
+  'transport',
+  'inventory',
+  'staff_rbac',
+  'audit_logs',
+];
+
+function getRouteFromHash(): PortalRoute {
+  const raw = window.location.hash.replace(/^#\/?/, '') as PortalRoute;
+  return VALID_ROUTES.includes(raw) ? raw : 'overview';
+}
+
+const SMISWorkspace: React.FC = () => {
+  const {
+    user,
+    authReady,
+    staffProfile,
+    isSuperAdmin,
+    accessDeniedEmail,
+    authError,
+    signInWithGoogle,
+    logout,
+    logAudit,
+  } = useAuth();
+
+  const [route, setRoute] = useState<PortalRoute>(getRouteFromHash);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loadingData, setLoadingData] = useState(false);
+  const [initializing, setInitializing] = useState(false);
+
+  // School state collections
+  const [settings, setSettings] = useState<SchoolSettings | null>(null);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [staffList, setStaffList] = useState<StaffProfile[]>([]);
+  const [staffInvites, setStaffInvites] = useState<StaffInvite[]>([]);
+  const [classes, setClasses] = useState<SchoolClass[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
+  const [assessments, setAssessments] = useState<Assessment[]>([]);
+  const [homework, setHomework] = useState<HomeworkItem[]>([]);
+  const [admissions, setAdmissions] = useState<AdmissionApplication[]>([]);
+  const [feeStructures, setFeeStructures] = useState<FeeStructure[]>([]);
+  const [transactions, setTransactions] = useState<FinancialTransaction[]>([]);
+  const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
+  const [smsLogs, setSmsLogs] = useState<SmsLogRecord[]>([]);
+  const [staffAttendance, setStaffAttendance] = useState<StaffAttendanceRecord[]>([]);
+  const [payroll, setPayroll] = useState<PayrollRecord[]>([]);
+  const [timetables, setTimetables] = useState<TimetableSlot[]>([]);
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+  const [discipline, setDiscipline] = useState<DisciplineRecord[]>([]);
+  const [libraryBooks, setLibraryBooks] = useState<LibraryBook[]>([]);
+  const [transportRoutes, setTransportRoutes] = useState<TransportRoute[]>([]);
+  const [inventoryAssets, setInventoryAssets] = useState<InventoryAsset[]>([]);
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [parents, setParents] = useState<ParentPortalAccount[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+
+  // Browser Back / Forward History Sync
+  useEffect(() => {
+    if (!window.location.hash) {
+      window.history.replaceState({ route: 'overview' }, '', '#/overview');
+    }
+    const handlePop = () => {
+      setRoute(getRouteFromHash());
+    };
+    window.addEventListener('popstate', handlePop);
+    window.addEventListener('hashchange', handlePop);
+    return () => {
+      window.removeEventListener('popstate', handlePop);
+      window.removeEventListener('hashchange', handlePop);
+    };
+  }, []);
+
+  const navigate = (next: PortalRoute) => {
+    setRoute(next);
+    setSidebarOpen(false);
+    if (window.location.hash !== `#/${next}`) {
+      window.history.pushState({ route: next }, '', `#/${next}`);
+    }
+  };
+
+  const loadWorkspaceData = useCallback(async () => {
+    if (!authReady || !user || !staffProfile) return;
+    setLoadingData(true);
+    try {
+      const role = staffProfile.role;
+      const isLeader = isSuperAdmin || role === 'admin';
+      const isTeacher = role === 'teacher' && !isLeader;
+      const teacherClassScope =
+        isTeacher && staffProfile.assignedClasses.length > 0
+          ? [where('classId', 'in', staffProfile.assignedClasses.slice(0, 10))]
+          : [];
+
+      const [
+        settingsRows,
+        deptRows,
+        classRows,
+        feeRows,
+        calendarRows,
+        announcementRows,
+        timetableRows,
+        libraryRows,
+        transportRows,
+        inventoryRows,
+        smsRows,
+      ] = await Promise.all([
+        fetchCollection<SchoolSettings>('school_settings', 5),
+        fetchCollection<Department>('departments', 30),
+        fetchCollection<SchoolClass>('classes', 50),
+        fetchCollection<FeeStructure>('fee_structures', 50),
+        fetchCollection<CalendarEvent>('calendar_events', 60),
+        fetchCollection<AnnouncementItem>('announcements', 50),
+        fetchCollection<TimetableSlot>('timetables', 100),
+        fetchCollection<LibraryBook>('library_books', 80),
+        fetchCollection<TransportRoute>('transport_routes', 40),
+        fetchCollection<InventoryAsset>('inventory_assets', 80),
+        fetchCollection<SmsLogRecord>('sms_logs', 100),
+      ]);
+
+      setSettings(settingsRows[0] || null);
+      setDepartments(deptRows);
+      setClasses(classRows);
+      setFeeStructures(feeRows);
+      setCalendarEvents(calendarRows);
+      setAnnouncements(announcementRows);
+      setTimetables(timetableRows);
+      setLibraryBooks(libraryRows);
+      setTransportRoutes(transportRows);
+      setInventoryAssets(inventoryRows);
+      setSmsLogs(smsRows);
+
+      // Class-scoped or leadership academic records
+      if (!isTeacher || staffProfile.assignedClasses.length > 0) {
+        const [stuRows, attRows, assRows, hwRows, discRows] = await Promise.all([
+          fetchCollection<Student>('students', 200, teacherClassScope),
+          fetchCollection<AttendanceRecord>('attendance', 200, teacherClassScope),
+          fetchCollection<Assessment>('assessments', 200, teacherClassScope),
+          fetchCollection<HomeworkItem>('homework', 100, teacherClassScope),
+          fetchCollection<DisciplineRecord>('discipline_records', 100, teacherClassScope),
+        ]);
+        setStudents(stuRows);
+        setAttendance(attRows);
+        setAssessments(assRows);
+        setHomework(hwRows);
+        setDiscipline(discRows);
+      }
+
+      if (isLeader || role === 'hr_officer' || role === 'bursar') {
+        const [stRows, saRows, prRows] = await Promise.all([
+          fetchCollection<StaffProfile>('staff', 100),
+          fetchCollection<StaffAttendanceRecord>('staff_attendance', 100),
+          fetchCollection<PayrollRecord>('payroll', 100),
+        ]);
+        setStaffList(stRows);
+        setStaffAttendance(saRows);
+        setPayroll(prRows);
+      } else {
+        setStaffList([staffProfile]);
+      }
+
+      if (isLeader || role === 'hr_officer') {
+        setStaffInvites(await fetchCollection<StaffInvite>('staff_invites', 100));
+      }
+
+      if (isLeader || role === 'bursar') {
+        const [txRows, expRows] = await Promise.all([
+          fetchCollection<FinancialTransaction>('transactions', 150),
+          fetchCollection<ExpenseRecord>('expenses', 100),
+        ]);
+        setTransactions(txRows);
+        setExpenses(expRows);
+      }
+
+      if (isLeader || role === 'admissions_officer') {
+        const [admRows, parRows] = await Promise.all([
+          fetchCollection<AdmissionApplication>('admissions', 120),
+          fetchCollection<ParentPortalAccount>('parent_portal_accounts', 120),
+        ]);
+        setAdmissions(admRows);
+        setParents(parRows);
+      }
+
+      if (isSuperAdmin) {
+        setAuditLogs(await fetchOrderedCollection<AuditLogItem>('audit_logs', 'timestamp', 'desc', 100));
+      }
+    } finally {
+      setLoadingData(false);
+    }
+  }, [authReady, isSuperAdmin, staffProfile, user]);
+
+  useEffect(() => {
+    loadWorkspaceData();
+  }, [loadWorkspaceData]);
+
+  const handleInitializeBaseline = async () => {
+    setInitializing(true);
+    try {
+      await initializeSchoolBaseline();
+      await logAudit(
+        'INITIALIZED_SCHOOL_BASELINE',
+        'school_settings',
+        'main',
+        'Initialized 10 departments, Nursery/Primary/Secondary classes, and fee structures'
+      );
+      await loadWorkspaceData();
+    } finally {
+      setInitializing(false);
+    }
+  };
+
+  const navItems: NavItem[] = useMemo(() => {
+    const role = staffProfile?.role;
+    const isLeader = isSuperAdmin || role === 'admin';
+    const items: NavItem[] = [
+      { id: 'overview', label: 'Executive Overview', icon: LayoutDashboard, group: 'Institution' },
+      { id: 'teachers', label: 'Teachers & Classes', icon: GraduationCap, group: 'Academics' },
+      { id: 'students', label: 'Student Registry', icon: Users, group: 'Academics' },
+      { id: 'examinations', label: 'Examinations', icon: Award, group: 'Academics' },
+      { id: 'academic', label: 'Academic & Timetables', icon: BookOpen, group: 'Academics' },
+    ];
+
+    if (isLeader || role === 'admissions_officer') {
+      items.push({ id: 'admissions', label: 'Admissions', icon: FileCheck2, group: 'Departments' });
+    }
+    if (isLeader || role === 'bursar') {
+      items.push({ id: 'finance', label: 'Finance & Paystack', icon: Wallet, group: 'Departments' });
+    }
+    items.push({ id: 'secretariat', label: 'Secretariat & Circulars', icon: Building2, group: 'Departments' });
+    if (isLeader || role === 'hr_officer' || role === 'bursar') {
+      items.push({ id: 'hr_payroll', label: 'HR & Payroll', icon: Briefcase, group: 'Departments' });
+    }
+    items.push(
+      { id: 'welfare', label: 'Student Welfare', icon: HeartHandshake, group: 'Departments' },
+      { id: 'library', label: 'Library', icon: Library, group: 'Operations' },
+      { id: 'transport', label: 'Transport', icon: Bus, group: 'Operations' },
+      { id: 'inventory', label: 'Inventory & Assets', icon: Package, group: 'Operations' },
+      { id: 'sms', label: 'Parent SMS Console', icon: MessageSquare, group: 'Communications' }
+    );
+    if (isLeader || role === 'admissions_officer') {
+      items.push({ id: 'website_sync', label: 'Public Website Sync', icon: Globe, group: 'Communications' });
+    }
+    if (isSuperAdmin || role === 'hr_officer') {
+      items.push({ id: 'staff_rbac', label: 'Departments & RBAC', icon: Shield, group: 'Governance' });
+    }
+    if (isSuperAdmin) {
+      items.push({ id: 'audit_logs', label: 'Audit Logs', icon: History, group: 'Governance' });
+    }
+    return items;
+  }, [isSuperAdmin, staffProfile?.role]);
+
+  if (!authReady) {
+    return <LoadingScreen />;
+  }
+
+  if (!user || !staffProfile) {
+    return (
+      <>
+        <LoginScreen
+          onSignIn={signInWithGoogle}
+          error={authError}
+          accessDeniedEmail={accessDeniedEmail}
+          onSignOut={logout}
+        />
+        <OfflineIndicator />
+      </>
+    );
+  }
+
+  const activeNav = navItems.find((n) => n.id === route) || navItems[0];
+
+  return (
+    <div className="min-h-screen bg-[#F6FAF7] flex">
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Left Institutional Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#0B4217] text-white flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 no-print ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-3 px-4 py-4 border-b border-white/15">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-10 w-10 rounded-full bg-white p-0.5 shrink-0">
+              <img
+                src={SCHOOL_LOGO_URL}
+                alt={SCHOOL_NAME}
+                className="h-full w-full rounded-full object-contain"
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold leading-tight text-white truncate">
+                IRUOGHENE
+              </p>
+              <p className="text-[10px] font-medium tracking-wider text-[#A8E6B5] truncate">
+                {SCHOOL_MOTTO}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="lg:hidden rounded p-1 text-white/80 hover:text-white"
+            aria-label="Close navigation"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = route === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigate(item.id)}
+                className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'bg-[#118A27] text-white font-semibold'
+                    : 'text-white/80 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-white/15 p-3 space-y-2.5">
+          <PWAInstallButton variant="sidebar" />
+          <div className="rounded-lg bg-white/10 px-3 py-2">
+            <p className="text-xs font-semibold text-white truncate">{staffProfile.fullName}</p>
+            <p className="text-[11px] text-[#A8E6B5] capitalize truncate">
+              {staffProfile.role.replace('_', ' ')} · {staffProfile.staffNumber}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            className="w-full flex items-center justify-center gap-2 rounded-lg border border-white/20 py-2 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="sticky top-0 z-30 border-b border-[#D8E6DC] bg-white px-4 sm:px-6 py-3 flex items-center justify-between gap-4 no-print">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden rounded-lg border border-[#D8E6DC] p-2 text-[#0B4217]"
+              aria-label="Open menu"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <div className="text-xs text-[#4E6554] truncate">
+              <span>{SCHOOL_NAME}</span>
+              <span className="mx-1.5">/</span>
+              <span className="font-semibold text-[#0B4217]">{activeNav?.label}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <PWAInstallButton variant="header" />
+            <button
+              type="button"
+              onClick={loadWorkspaceData}
+              disabled={loadingData}
+              className="flex items-center gap-1.5 rounded-lg border border-[#D8E6DC] px-3 py-1.5 text-xs font-semibold text-[#0B4217] hover:bg-[#F6FAF7] cursor-pointer whitespace-nowrap"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">{loadingData ? 'Syncing...' : 'Sync Data'}</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+          {route === 'overview' && (
+            <OverviewDashboard
+              settings={settings}
+              departments={departments}
+              staffList={staffList}
+              students={students}
+              attendance={attendance}
+              transactions={transactions}
+              expenses={expenses}
+              admissions={admissions}
+              isSuperAdmin={isSuperAdmin}
+              onNavigate={navigate}
+              onInitializeBaseline={handleInitializeBaseline}
+              initializing={initializing}
+            />
+          )}
+
+          {route === 'teachers' && (
+            <TeacherClassPortal
+              classes={classes}
+              students={students}
+              attendance={attendance}
+              assessments={assessments}
+              homework={homework}
+              calendarEvents={calendarEvents}
+              settings={settings}
+              onRefresh={loadWorkspaceData}
+            />
+          )}
+
+          {route === 'students' && (
+            <StudentManagementView
+              students={students}
+              classes={classes}
+              attendance={attendance}
+              assessments={assessments}
+              discipline={discipline}
+              transactions={transactions}
+              settings={settings}
+              onRefresh={loadWorkspaceData}
+            />
+          )}
+
+          {route === 'examinations' && (
+            <ExaminationsView
+              assessments={assessments}
+              students={students}
+              classes={classes}
+              settings={settings}
+              onRefresh={loadWorkspaceData}
+            />
+          )}
+
+          {route === 'admissions' && (
+            <AdmissionsView
+              admissions={admissions}
+              classes={classes}
+              students={students}
+              settings={settings}
+              onRefresh={loadWorkspaceData}
+            />
+          )}
+
+          {route === 'finance' && (
+            <FinancePaystackView
+              students={students}
+              feeStructures={feeStructures}
+              transactions={transactions}
+              expenses={expenses}
+              departments={departments}
+              settings={settings}
+              onRefresh={loadWorkspaceData}
+            />
+          )}
+
+          {route === 'sms' && (
+            <SmsNotificationsView
+              students={students}
+              classes={classes}
+              smsLogs={smsLogs}
+              settings={settings}
+              onRefresh={loadWorkspaceData}
+            />
+          )}
+
+          {route === 'website_sync' && (
+            <WebsiteSyncView
+              parents={parents}
+              students={students}
+              assessments={assessments}
+              announcements={announcements}
+              calendarEvents={calendarEvents}
+              homework={homework}
+              discipline={discipline}
+              settings={settings}
+              onRefresh={loadWorkspaceData}
+            />
+          )}
+
+          {(route === 'secretariat' ||
+            route === 'academic' ||
+            route === 'hr_payroll' ||
+            route === 'welfare' ||
+            route === 'library' ||
+            route === 'transport' ||
+            route === 'inventory') && (
+            <DepartmentPortalsView
+              section={route}
+              settings={settings}
+              departments={departments}
+              classes={classes}
+              staffList={staffList}
+              students={students}
+              announcements={announcements}
+              calendarEvents={calendarEvents}
+              timetables={timetables}
+              staffAttendance={staffAttendance}
+              payroll={payroll}
+              discipline={discipline}
+              libraryBooks={libraryBooks}
+              transportRoutes={transportRoutes}
+              inventoryAssets={inventoryAssets}
+              onRefresh={loadWorkspaceData}
+            />
+          )}
+
+          {route === 'staff_rbac' && (
+            <StaffRBACView
+              departments={departments}
+              staffList={staffList}
+              staffInvites={staffInvites}
+              classes={classes}
+              onRefresh={loadWorkspaceData}
+            />
+          )}
+
+          {route === 'audit_logs' && <AuditLogsView logs={auditLogs} />}
+        </main>
+      </div>
+
+      <OfflineIndicator />
+    </div>
+  );
+};
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <SMISWorkspace />
+    </AuthProvider>
+  );
+}
