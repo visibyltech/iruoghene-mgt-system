@@ -12,6 +12,38 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { callSecuredApi, createDocumentWithId, updateDocumentFields } from '../services/smisData';
 
+const publicResultId = (studentIdNumber: string) => studentIdNumber.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+
+async function syncPublishedStudentResult(student: Student, allRows: Assessment[], publishingRows: Assessment[]) {
+  if (!student.studentIdNumber) throw new Error(`Student ${student.fullName} has no unique Student ID.`);
+  const publishedIds = new Set(publishingRows.map(row => row.id));
+  const rows = allRows.filter(row => row.studentId === student.id && (row.status === 'published' || publishedIds.has(row.id)));
+  const resultGroups = new Map<string, Assessment[]>();
+  rows.forEach(row => {
+    const key = `${row.session}__${row.term}`;
+    resultGroups.set(key, [...(resultGroups.get(key) || []), row]);
+  });
+  const results = Array.from(resultGroups.entries()).map(([key, group]) => {
+    const [session, term] = key.split('__');
+    return {
+      session,
+      term,
+      subjects: group.map(row => ({
+        subject: row.subject, ca1: row.ca1, ca2: row.ca2, exam: row.exam,
+        total: row.total, grade: row.grade, remark: row.remark || row.teacherComment || '',
+      })),
+    };
+  });
+  await createDocumentWithId('public_results', publicResultId(student.studentIdNumber), {
+    published: true,
+    studentIdNumber: student.studentIdNumber,
+    studentName: student.fullName,
+    className: student.className,
+    results,
+    updatedByUid: '',
+  }, false);
+}
+
 interface ExaminationsViewProps {
   assessments: Assessment[];
   students: Student[];
@@ -65,6 +97,11 @@ export const ExaminationsView: React.FC<ExaminationsViewProps> = ({
         status: newStatus,
         approvedByUid: staffProfile?.uid || '',
       });
+      if (newStatus === 'published') {
+        const student = students.find((s) => s.id === assessment.studentId);
+        if (student) await syncPublishedStudentResult(student, assessments, [assessment]);
+      }
+
       await logAudit(
         newStatus === 'approved' ? 'APPROVED_RESULT' : 'PUBLISHED_RESULT',
         'assessments',
@@ -118,6 +155,11 @@ export const ExaminationsView: React.FC<ExaminationsViewProps> = ({
           status: 'published',
           approvedByUid: staffProfile?.uid || '',
         });
+      }
+      const studentIds = Array.from(new Set(approvedRows.map(row => row.studentId)));
+      for (const studentId of studentIds) {
+        const student = students.find(s => s.id === studentId);
+        if (student) await syncPublishedStudentResult(student, assessments, approvedRows.filter(row => row.studentId === studentId));
       }
       await logAudit(
         'BULK_PUBLISHED_RESULTS',
