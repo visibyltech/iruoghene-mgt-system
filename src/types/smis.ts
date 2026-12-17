@@ -389,7 +389,8 @@ export type PortalRoute =
   | 'sms'
   | 'website_sync'
   | 'staff_rbac'
-  | 'audit_logs';
+  | 'audit_logs'
+  | 'class_detail';
 
 export function formatNaira(amount: number): string {
   return `₦${Number(amount || 0).toLocaleString('en-NG', {
