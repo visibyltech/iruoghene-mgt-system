@@ -30,7 +30,10 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
+      // Explicit owner UID fallback: the Firebase owner account may be unverified,
+      // and token email claims can be absent while the account is signed in.
       return isSignedIn() && (
+        request.auth.uid == 'VAsdf6rHQkQllqCEbJFA1CmQ4w12' ||
         request.auth.token.email == 'iruoghenedemonstrationschool@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
