@@ -345,6 +345,18 @@ export const TeacherClassPortal: React.FC<TeacherClassPortalProps> = ({
     .filter((a) => currentClass && a.classId === currentClass.id)
     .slice(0, 40);
 
+  const weekDays = useMemo(() => {
+    const selected = new Date(attDate + 'T12:00:00');
+    const mondayOffset = (selected.getDay() + 6) % 7;
+    selected.setDate(selected.getDate() - mondayOffset);
+    return Array.from({ length: 5 }, (_, index) => {
+      const day = new Date(selected); day.setDate(selected.getDate() + index);
+      const date = day.toLocaleDateString('en-CA');
+      const records = attendance.filter(a => currentClass && a.classId === currentClass.id && a.date === date);
+      return { date, label: day.toLocaleDateString('en-NG', { weekday: 'short' }), dayNumber: day.getDate(), records, isSelected: date === attDate };
+    });
+  }, [attDate, attendance, currentClass]);
+
   return (
     <div className="space-y-6 animate-settle">
       {/* Class Selector Header */}
@@ -435,6 +447,11 @@ export const TeacherClassPortal: React.FC<TeacherClassPortalProps> = ({
       ) : (
         <>
           {tab === 'attendance' && (
+            <>
+            <section className="rounded-xl border border-[#D8E6DC] bg-white p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-3"><div><h2 className="text-sm font-bold text-[#0D2112]">Weekly class register</h2><p className="mt-1 text-xs text-[#64816C]">Choose a weekday to open that day's roll call. Records remain linked to this class and date.</p></div><Calendar className="h-5 w-5 text-emerald-700"/></div>
+              <div className="mt-4 grid grid-cols-5 gap-2">{weekDays.map(day=><button key={day.date} type="button" onClick={()=>setAttDate(day.date)} className={day.isSelected ? 'rounded-xl border border-[#0B5728] bg-[#EAF5ED] p-2 text-center text-[#0B5728] shadow-sm sm:p-3' : 'rounded-xl border border-[#DCE9DF] bg-[#F8FBF9] p-2 text-center text-[#64816C] hover:border-[#A9CDB4] sm:p-3'}><p className="text-[10px] font-bold uppercase">{day.label}</p><p className="mt-1 text-lg font-extrabold">{day.dayNumber}</p><p className="mt-1 text-[9px] sm:text-[10px]">{day.records.length}/{classStudents.length} marked</p></button>)}</div>
+            </section>
             <div className="rounded-xl border border-[#D8E6DC] bg-white p-6 space-y-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -514,6 +531,8 @@ export const TeacherClassPortal: React.FC<TeacherClassPortalProps> = ({
                 </div>
               )}
             </div>
+            </div>
+            </>
           )}
 
           {tab === 'history' && (
