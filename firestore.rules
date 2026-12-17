@@ -24,7 +24,7 @@ service cloud.firestore {
     }
 
     function isSignedIn() {
-      return request.auth != null && request.auth.token.email_verified == true;
+      // Email/password Firebase accounts may be authenticated before email verification.\n      // Authorization is still restricted below by the owner email or an active staff profile.\n      return request.auth != null;
     }
 
     function isSuperAdmin() {
