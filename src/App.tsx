@@ -70,6 +70,7 @@ import {
   type SmsLogRecord,
   type StaffAttendanceRecord,
   type StaffInvite,
+  type TeacherSignupRequest,
   type StaffProfile,
   type Student,
   type TimetableSlot,
@@ -261,6 +262,9 @@ const SMISWorkspace: React.FC = () => {
 
       if (isLeader || role === 'hr_officer') {
         setStaffInvites(await fetchCollection<StaffInvite>('staff_invites', 100));
+      }
+      if (isSuperAdmin) {
+        setTeacherRequests(await fetchCollection<TeacherSignupRequest>('staff_requests', 100));
       }
 
       if (isLeader || role === 'bursar') {
@@ -630,6 +634,7 @@ const SMISWorkspace: React.FC = () => {
               departments={departments}
               staffList={staffList}
               staffInvites={staffInvites}
+              teacherRequests={teacherRequests}
               classes={classes}
               onRefresh={loadWorkspaceData}
             />
