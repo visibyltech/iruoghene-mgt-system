@@ -28,6 +28,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { LoadingScreen } from './components/LoadingScreen';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { OverviewDashboard } from './components/OverviewDashboard';
+import { ClassDetailPage } from './components/ClassDetailPage';
 import { StaffRBACView } from './components/StaffRBACView';
 import { AuditLogsView } from './components/AuditLogsView';
 import { TeacherClassPortal } from './components/TeacherClassPortal';
@@ -100,6 +101,7 @@ const VALID_ROUTES: PortalRoute[] = [
   'inventory',
   'staff_rbac',
   'audit_logs',
+  'class_detail',
 ];
 
 function getRouteFromHash(): PortalRoute {
@@ -121,6 +123,7 @@ const SMISWorkspace: React.FC = () => {
   } = useAuth();
 
   const [route, setRoute] = useState<PortalRoute>(getRouteFromHash);
+  const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [initializing, setInitializing] = useState(false);
@@ -497,8 +500,18 @@ const SMISWorkspace: React.FC = () => {
               admissions={admissions}
               isSuperAdmin={isSuperAdmin}
               onNavigate={navigate}
+              onOpenClass={(classId) => { setSelectedClassId(classId); navigate('class_detail'); }}
               onInitializeBaseline={handleInitializeBaseline}
               initializing={initializing}
+            />
+          )}
+
+          {route === 'class_detail' && (
+            <ClassDetailPage
+              schoolClass={classes.find((cls) => cls.id === selectedClassId) || null}
+              students={students}
+              attendance={attendance}
+              onBack={() => navigate('overview')}
             />
           )}
 
