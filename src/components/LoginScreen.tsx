@@ -28,7 +28,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [teacherPhone, setTeacherPhone] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
-  const handleTeacherSignup = async (event: React.FormEvent) => {\n    event.preventDefault(); setSigningIn(true); setLocalError(null);\n    try { const credential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password); await setDoc(doc(db, 'staff_requests', credential.user.uid), { uid: credential.user.uid, email: credential.user.email?.toLowerCase() || email.trim().toLowerCase(), fullName: teacherName.trim(), phone: teacherPhone.trim(), requestedRole: 'teacher', status: 'pending', createdAt: serverTimestamp() }); }\n    catch (err) { setLocalError(err instanceof Error ? err.message : 'Teacher registration could not be submitted.'); } finally { setSigningIn(false); }\n  };\n\n  const handleEmailLogin = async (event: React.FormEvent) => {
+  const handleTeacherSignup = async (event: React.FormEvent) => {
+    event.preventDefault(); setSigningIn(true); setLocalError(null);
+    try { const credential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password); await setDoc(doc(db, 'staff_requests', credential.user.uid), { uid: credential.user.uid, email: credential.user.email?.toLowerCase() || email.trim().toLowerCase(), fullName: teacherName.trim(), phone: teacherPhone.trim(), requestedRole: 'teacher', status: 'pending', createdAt: serverTimestamp() }); }
+    catch (err) { setLocalError(err instanceof Error ? err.message : 'Teacher registration could not be submitted.'); } finally { setSigningIn(false); }
+  };
+
+  const handleEmailLogin = async (event: React.FormEvent) => {
     event.preventDefault();
     setSigningIn(true);
     try {
