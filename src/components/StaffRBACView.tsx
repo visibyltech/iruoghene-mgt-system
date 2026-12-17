@@ -60,7 +60,8 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
   const { isSuperAdmin, logAudit, staffProfile } = useAuth();
   const [activeTab, setActiveTab] = useState<'staff' | 'requests' | 'invites' | 'departments'>('staff');
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);\n  const [requestClassSelections, setRequestClassSelections] = useState<Record<string, string[]>>({});
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [requestClassSelections, setRequestClassSelections] = useState<Record<string, string[]>>({});
 
   // New Staff Invite Form
   const [inviteEmail, setInviteEmail] = useState('');
@@ -242,7 +243,8 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
         <div className="flex items-center gap-1 rounded-lg bg-[#EDF5EF] p-1">
           {[
             { id: 'staff', label: `Active Staff (${staffList.length})` },
-            { id: 'requests', label: `Teacher Requests (${teacherRequests.filter(r => r.status === 'pending').length})` },\n            { id: 'invites', label: `Authorised Onboarding (${staffInvites.length})` },
+            { id: 'requests', label: `Teacher Requests (${teacherRequests.filter(r => r.status === 'pending').length})` },
+            { id: 'invites', label: `Authorised Onboarding (${staffInvites.length})` },
             { id: 'departments', label: `Departments (${departments.length})` },
           ].map((tab) => (
             <button
