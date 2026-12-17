@@ -529,7 +529,7 @@ service cloud.firestore {
     // Teacher self-registration requests: users can submit/read only their own request; only Super Admin reviews it.
     match /staff_requests/{uid} {
       allow get: if isValidId(uid) && (isSuperAdmin() || (isSignedIn() && request.auth.uid == uid));
-      allow list: if isSuperAdmin() && resource.data.status in ['pending', 'approved', 'rejected'];
+      allow list: if isSuperAdmin();
       allow create: if isValidId(uid) && isSignedIn() && request.auth.uid == uid &&
         incoming().keys().hasAll(['uid', 'email', 'fullName', 'phone', 'requestedRole', 'status', 'createdAt']) &&
         incoming().keys().hasOnly(['uid', 'email', 'fullName', 'phone', 'requestedRole', 'status', 'createdAt']) &&
