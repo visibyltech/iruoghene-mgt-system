@@ -7,12 +7,13 @@ import {
 import {
   formatNaira, type AdmissionApplication, type AttendanceRecord, type Department,
   type ExpenseRecord, type FinancialTransaction, type PortalRoute, type SchoolSettings,
-  type StaffProfile, type Student, SCHOOL_LOGO_URL, SCHOOL_MOTTO, SCHOOL_NAME,
+  type StaffProfile, type Student, type SchoolClass, SCHOOL_LOGO_URL, SCHOOL_MOTTO, SCHOOL_NAME,
 } from '../types/smis';
 
 interface OverviewDashboardProps {
   settings: SchoolSettings | null;
   departments: Department[];
+  classes: SchoolClass[];
   staffList: StaffProfile[];
   students: Student[];
   attendance: AttendanceRecord[];
@@ -53,10 +54,12 @@ const periodLabel: Record<Period, string> = {
 };
 
 export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
-  settings, departments, staffList, students, attendance, transactions, expenses,
+  settings, departments, classes, staffList, students, attendance, transactions, expenses,
   admissions, isSuperAdmin, onNavigate, onInitializeBaseline, initializing,
 }) => {
   const [period, setPeriod] = useState<Period>('month');
+  const [selectedClass, setSelectedClass] = useState<SchoolClass | null>(null);
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const now = new Date();
   const todayStr = localDateKey(now);
   const weekStart = new Date(now);
@@ -106,7 +109,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   const recentTransactions = [...transactions].slice(0, 5);
 
   const kpis = [
-    { title: 'Enrolled students', value: activeStudents.length.toLocaleString(), note: `${activeStaff.length} active staff members`, icon: Users, tone: 'emerald', route: 'students' as PortalRoute },
+    { title: 'Total enrolled students', value: activeStudents.length.toLocaleString(), note: `${activeStaff.length} active staff members`, icon: Users, tone: 'emerald', route: 'students' as PortalRoute },
     { title: 'Attendance today', value: todayAttendance.length ? `${attendanceRate}%` : 'Not marked', note: `${presentToday} present · ${lateToday} late · ${absentToday} absent`, icon: UserCheck, tone: 'blue', route: 'academic' as PortalRoute },
     { title: 'Fees outstanding', value: formatNaira(outstandingFees), note: 'Current student fee balance', icon: Wallet, tone: 'amber', route: 'finance' as PortalRoute },
     { title: 'Admissions pipeline', value: admissions.length.toString(), note: `${pendingAdmissions} awaiting review · ${approvedAdmissions} approved/enrolled`, icon: FileCheck2, tone: 'violet', route: 'admissions' as PortalRoute },
@@ -159,7 +162,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
         <p className="mt-3 text-[11px] leading-relaxed text-[#789080]"><Clock3 className="mr-1 inline h-3 w-3" /> Financial totals use available transaction and expense dates. Transactions without a recorded date are excluded from the selected time period.</p>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {kpis.map((item) => {
           const Icon = item.icon;
           const color = item.tone === 'blue' ? 'bg-blue-50 text-blue-700' : item.tone === 'amber' ? 'bg-amber-50 text-amber-700' : item.tone === 'violet' ? 'bg-violet-50 text-violet-700' : 'bg-emerald-50 text-emerald-700';
@@ -179,6 +182,14 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
           <div className="mt-4 rounded-xl border border-[#E5EEE7] p-3 text-xs text-[#64816C]">Collected revenue is based only on verified transactions. Expenses include approved or paid entries.</div>
         </div>
       </section>
+
+      <section className="rounded-2xl border border-[#DCE9DF] bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Classes & student directory</h2><p className="mt-1 text-xs text-[#64816C]">Tap a class to open its live register, then tap a student for their profile.</p></div><button onClick={() => onNavigate('students')} className="rounded-xl bg-[#0B5728] px-4 py-2 text-xs font-bold text-white">Full student register ↗</button></div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{classes.map((cls) => { const roster = activeStudents.filter((stu) => stu.classId === cls.id); const isSelected = selectedClass?.id === cls.id; return <button key={cls.id} onClick={() => setSelectedClass(isSelected ? null : cls)} className={`rounded-xl border p-4 text-left transition hover:shadow-sm ${isSelected ? 'border-[#0B5728] bg-[#EAF5ED]' : 'border-[#DCE9DF] bg-[#F8FBF9]'}`}><div className="flex items-start justify-between gap-2"><GraduationCap className="h-5 w-5 text-emerald-700"/><span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold text-emerald-800">{roster.length} students</span></div><p className="mt-3 font-bold">{cls.name} {cls.arm}</p><p className="mt-1 text-[11px] capitalize text-[#64816C]">{cls.section} section</p><p className="mt-2 text-xs font-semibold text-emerald-700">{isSelected ? 'Hide class roster ↑' : 'View class roster →'}</p></button>;})}</div>
+        {classes.length === 0 && <p className="mt-4 rounded-xl bg-[#F3F8F4] p-4 text-sm text-[#64816C]">No classes configured yet. Initialize school setup to populate this directory.</p>}
+        {selectedClass && <div className="mt-5 rounded-xl border border-[#DCE9DF] overflow-hidden"><div className="flex items-center justify-between gap-3 bg-[#F0F7F2] px-4 py-3"><div><h3 className="font-bold">{selectedClass.name} {selectedClass.arm} register</h3><p className="text-xs text-[#64816C]">{activeStudents.filter((stu) => stu.classId === selectedClass.id).length} active students</p></div><button onClick={() => setSelectedClass(null)} className="rounded-lg border bg-white px-3 py-1.5 text-xs font-semibold">Close</button></div><div className="divide-y divide-[#E5EEE7]">{activeStudents.filter((stu) => stu.classId === selectedClass.id).map((stu) => <button key={stu.id} onClick={() => setSelectedStudent(stu)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#F8FBF9]"><div className="min-w-0"><p className="truncate text-sm font-semibold">{stu.fullName}</p><p className="text-[11px] text-[#64816C]">{stu.studentIdNumber} · {stu.gender}</p></div><ChevronRight className="h-4 w-4 shrink-0 text-emerald-700"/></button>)}{activeStudents.filter((stu) => stu.classId === selectedClass.id).length === 0 && <p className="px-4 py-6 text-center text-sm text-[#64816C]">No active students registered in this class yet.</p>}</div></div>}
+      </section>
+      {selectedStudent && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setSelectedStudent(null)}><div className="w-full max-w-xl rounded-2xl bg-white p-5 shadow-xl sm:p-7" onClick={(e) => e.stopPropagation()}><div className="flex items-start justify-between gap-3 border-b border-[#DCE9DF] pb-4"><div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">Student profile</p><h2 className="mt-1 text-xl font-extrabold">{selectedStudent.fullName}</h2><p className="text-xs text-[#64816C]">{selectedStudent.studentIdNumber} · {selectedStudent.className}</p></div><button onClick={() => setSelectedStudent(null)} className="rounded-lg border px-3 py-1.5 text-sm">Close</button></div><div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">{[['Admission number',selectedStudent.admissionNumber],['Class',selectedStudent.className],['Gender',selectedStudent.gender],['Date of birth',selectedStudent.dateOfBirth],['Parent / guardian',selectedStudent.parentName],['Guardian phone',selectedStudent.parentPhone],['Guardian email',selectedStudent.parentEmail],['Emergency contact',selectedStudent.emergencyContact],['Home address',selectedStudent.address],['Date joined',selectedStudent.classHistory?.[0] || 'Not recorded'],['Medical notes',selectedStudent.medicalInfo],['Student status',selectedStudent.status]].map(([label,value]) => <div key={label} className="rounded-xl bg-[#F6FAF7] p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-[#64816C]">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value || 'Not provided'}</p></div>)}</div><button onClick={() => {setSelectedStudent(null);onNavigate('students');}} className="mt-5 rounded-xl bg-[#0B5728] px-4 py-2.5 text-xs font-bold text-white">Open full student dossier ↗</button></div></div>}
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-[#DCE9DF] bg-white p-5 shadow-sm">
