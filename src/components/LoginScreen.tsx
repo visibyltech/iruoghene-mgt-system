@@ -19,6 +19,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [signingIn, setSigningIn] = useState(false);
   const [email, setEmail] = useState('iruoghenedemonstrationschool@gmail.com');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleEmailLogin = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -122,9 +123,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   </label>
                   <label className="block text-sm font-medium text-[#0D2112]">
                     Password
-                    <input type="password" required autoComplete="current-password" value={password}
+                    <input type={showPassword ? "text" : "password"} required autoComplete="current-password" value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="mt-1 w-full rounded-xl border border-[#D8E6DC] px-3 py-3 text-sm" />
+                    <button type="button" onClick={() => setShowPassword((v) => !v)} className="mt-2 text-xs font-semibold text-[#118A27] underline">{showPassword ? "Hide password" : "Show password"}</button>
                   </label>
                   <button type="submit" disabled={signingIn}
                     className="w-full flex items-center justify-center gap-3 rounded-xl bg-[#0B4217] px-5 py-3.5 text-sm font-semibold text-white hover:bg-[#118A27] disabled:opacity-60 transition-colors cursor-pointer">
