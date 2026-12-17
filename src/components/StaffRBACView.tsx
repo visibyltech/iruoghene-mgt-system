@@ -7,6 +7,7 @@ import {
   type SchoolClass,
   type SchoolSection,
   type StaffInvite,
+  type TeacherSignupRequest,
   type StaffProfile,
   type StaffRole,
 } from '../types/smis';
@@ -22,6 +23,7 @@ interface StaffRBACViewProps {
   departments: Department[];
   staffList: StaffProfile[];
   staffInvites: StaffInvite[];
+  teacherRequests: TeacherSignupRequest[];
   classes: SchoolClass[];
   onRefresh: () => Promise<void>;
 }
@@ -54,6 +56,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
   departments,
   staffList,
   staffInvites,
+  teacherRequests,
   classes,
   onRefresh,
 }) => {
