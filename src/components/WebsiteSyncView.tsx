@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Globe, Link2, ShieldCheck, Users } from 'lucide-react';
+import { Globe, Link2, ShieldCheck, Users, ImagePlus, Trash2 } from 'lucide-react';
+import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
+import { db } from '../firebase';
 import type {
   AnnouncementItem,
   Assessment,
@@ -11,7 +13,7 @@ import type {
   Student,
 } from '../types/smis';
 import { useAuth } from '../context/AuthContext';
-import { callSecuredApi, upsertDocument } from '../services/smisData';
+import { callSecuredApi, createDocumentWithId, deleteDocumentById, upsertDocument } from '../services/smisData';
 
 interface WebsiteSyncViewProps {
   parents: ParentPortalAccount[];
@@ -44,6 +46,13 @@ export const WebsiteSyncView: React.FC<WebsiteSyncViewProps> = ({
   const [selectedChildren, setSelectedChildren] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [gallery, setGallery] = useState<Array<{ id: string; title: string; category: string; imageUrl: string; eventDate: string }>>([]);
+  const [galleryTitle, setGalleryTitle] = useState('');
+  const [galleryCaption, setGalleryCaption] = useState('');
+  const [galleryCategory, setGalleryCategory] = useState('School Events');
+  const [galleryDate, setGalleryDate] = useState(new Date().toISOString().slice(0, 10));
+  const [galleryImageUrl, setGalleryImageUrl] = useState('');
+  const [galleryBusy, setGalleryBusy] = useState(false);
   const [bridgeStatus, setBridgeStatus] = useState<{
     apiKeyConfigured?: boolean;
     websiteUrl?: string;
@@ -100,6 +109,30 @@ export const WebsiteSyncView: React.FC<WebsiteSyncViewProps> = ({
     }
   };
 
+  const refreshGallery = async () => {
+    const snap = await getDocs(query(collection(db, 'gallery_photos'), orderBy('createdAt', 'desc'), limit(120)));
+    setGallery(snap.docs.map(d => ({ id: d.id, ...d.data() })) as typeof gallery);
+  };
+  useEffect(() => { refreshGallery().catch(() => {}); }, []);
+
+  const handlePublishGalleryPhoto = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!galleryTitle.trim() || !galleryImageUrl.trim()) return;
+    setGalleryBusy(true);
+    try {
+      const id = `sitephoto_${Date.now()}`;
+      await createDocumentWithId('gallery_photos', id, {
+        title: galleryTitle.trim(), caption: galleryCaption.trim(), category: galleryCategory,
+        imageUrl: galleryImageUrl.trim(), eventDate: galleryDate, isDemo: false,
+        createdBy: 'Management System', published: true,
+      });
+      await logAudit('PUBLISHED_WEBSITE_GALLERY_PHOTO', 'gallery_photos', id, `Published website photo: ${galleryTitle}`);
+      setGalleryTitle(''); setGalleryCaption(''); setGalleryImageUrl('');
+      setNotice('Photo saved to shared Firestore gallery. It will appear on the public school website.');
+      await refreshGallery();
+    } finally { setGalleryBusy(false); }
+  };
+
   const publishedResultsCount = assessments.filter((a) => a.status === 'published').length;
   const publishedAnnouncementsCount = announcements.filter((a) => a.publishedToWebsite).length;
   const publishedEventsCount = calendarEvents.filter((e) => e.publishedToWebsite).length;
@@ -132,6 +165,20 @@ export const WebsiteSyncView: React.FC<WebsiteSyncViewProps> = ({
           {notice}
         </div>
       )}
+
+      <section className="rounded-xl border border-[#D8E6DC] bg-white p-6 space-y-4">
+        <div className="flex items-center gap-2"><ImagePlus className="h-5 w-5 text-[#118A27]"/><div><h2 className="text-base font-bold text-[#0D2112]">Public Website Gallery Manager</h2><p className="text-xs text-[#4E6554]">Publish school photos directly into the website's live gallery through shared Firebase.</p></div></div>
+        <form onSubmit={handlePublishGalleryPhoto} className="grid gap-3 sm:grid-cols-2">
+          <input required value={galleryTitle} onChange={e=>setGalleryTitle(e.target.value)} placeholder="Photo title" className="rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs"/>
+          <input required type="url" value={galleryImageUrl} onChange={e=>setGalleryImageUrl(e.target.value)} placeholder="Image URL (uploaded image link)" className="rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs sm:col-span-2"/>
+          <input value={galleryCaption} onChange={e=>setGalleryCaption(e.target.value)} placeholder="Caption / description" className="rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs"/>
+          <select value={galleryCategory} onChange={e=>setGalleryCategory(e.target.value)} className="rounded-lg border border-[#D8E6DC] bg-white px-3 py-2 text-xs"><option>School Events</option><option>Classroom Activities</option><option>Arts and Crafts</option><option>Exhibitions</option><option>Excursions</option><option>Cultural Activities</option><option>Sports and Games</option><option>Graduation Ceremonies</option></select>
+          <input type="date" value={galleryDate} onChange={e=>setGalleryDate(e.target.value)} className="rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs"/>
+          <button disabled={galleryBusy} className="rounded-lg bg-[#0B4217] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">{galleryBusy ? 'Publishing…' : 'Publish Photo to Website'}</button>
+        </form>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{gallery.map(photo=><article key={photo.id} className="overflow-hidden rounded-xl border border-[#D8E6DC]"><img src={photo.imageUrl} alt={photo.title} className="h-36 w-full object-cover" loading="lazy"/><div className="flex items-start justify-between gap-2 p-3"><div><p className="text-xs font-bold text-[#0D2112]">{photo.title}</p><p className="mt-1 text-[10px] text-[#4E6554]">{photo.category} · {photo.eventDate}</p></div><button type="button" onClick={async()=>{if(confirm('Remove this photo from the public website gallery?')){await deleteDocumentById('gallery_photos',photo.id);await refreshGallery();setNotice('Photo removed from the live gallery.')}} className="rounded-lg p-2 text-red-600 hover:bg-red-50" aria-label="Remove gallery photo"><Trash2 className="h-4 w-4"/></button></div></article>)}</div>
+        {gallery.length===0 && <p className="text-xs text-[#4E6554]">No live gallery items loaded yet. Add the first photo above.</p>}
+      </section>
 
       {/* Published-Only Visibility Audit */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
