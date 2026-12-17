@@ -501,7 +501,8 @@ service cloud.firestore {
     match /admins/{uid} {
       allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isSuperAdmin());
       allow list: if isSuperAdmin() && resource.data.uid is string;
-      allow create: if isValidId(uid) && isSignedIn() && request.auth.uid == uid && request.auth.token.email == 'iruoghenedemonstrationschool@gmail.com' && incoming().uid == request.auth.uid && incoming().email == request.auth.token.email;\n      allow update: if isValidId(uid) && isSuperAdmin() &&
+      allow create: if isValidId(uid) && isSignedIn() && request.auth.uid == uid && request.auth.token.email == 'iruoghenedemonstrationschool@gmail.com' && incoming().uid == request.auth.uid && incoming().email == request.auth.token.email;
+      allow update: if isValidId(uid) && isSuperAdmin() &&
         incoming().keys().hasAll(['uid', 'email', 'createdAt']) &&
         incoming().keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt']) &&
         incoming().uid is string && incoming().uid.size() <= 128 &&
