@@ -298,16 +298,26 @@ const SMISWorkspace: React.FC = () => {
   }, [loadWorkspaceData]);
 
   const handleInitializeBaseline = async () => {
+    if (initializing) return;
     setInitializing(true);
     try {
       await initializeSchoolBaseline();
-      await logAudit(
-        'INITIALIZED_SCHOOL_BASELINE',
-        'school_settings',
-        'main',
-        'Initialized 10 departments, Nursery/Primary/Secondary classes, and fee structures'
-      );
       await loadWorkspaceData();
+      try {
+        await logAudit(
+          'INITIALIZED_SCHOOL_BASELINE',
+          'school_settings',
+          'main',
+          'Initialized institutional departments, classes, and fee structures'
+        );
+      } catch (auditError) {
+        console.warn('School setup succeeded, but audit logging failed:', auditError);
+      }
+      window.alert('School setup completed successfully. Departments, classes, and fee structures have been created. The dashboard has been refreshed.');
+    } catch (error) {
+      console.error('School baseline setup failed:', error);
+      const message = error instanceof Error ? error.message : String(error);
+      window.alert('School setup failed. Nothing was confirmed as complete.\n\nReason: ' + message + '\n\nPlease check your internet connection and Firestore permissions, then try again.');
     } finally {
       setInitializing(false);
     }
