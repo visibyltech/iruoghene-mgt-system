@@ -217,8 +217,11 @@ export async function initializeSchoolBaseline(): Promise<void> {
   }
 
   for (const fee of INITIAL_FEE_STRUCTURES) {
-    await writeBaselineDoc('fee_structures', fee.id, {
-      ...fee,
+    // The document ID belongs in the Firestore path, not inside the document data.
+    // Firestore rules intentionally reject unexpected fields such as `id`.
+    const { id, ...feeData } = fee;
+    await writeBaselineDoc('fee_structures', id, {
+      ...feeData,
       updatedAt: serverTimestamp(),
     });
   }
