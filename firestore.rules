@@ -326,7 +326,7 @@ service cloud.firestore {
         d.departmentId is string && d.departmentId.size() <= 64 &&
         d.category is string && d.category.size() <= 60 &&
         d.amount is number && d.amount >= 0 &&
-        (!('vendor' in d) || (d.vendor is string && d.vendor.size() <= 120)) &&
+        (!d.keys().hasAny(['vendor']) || (d.vendor is string && d.vendor.size() <= 120)) &&
         d.expenseDate is string && d.expenseDate.size() <= 20 &&
         d.status in ['pending', 'approved', 'paid'] &&
         d.recordedByUid is string && d.recordedByUid.size() <= 128 &&
