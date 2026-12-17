@@ -842,6 +842,32 @@ service cloud.firestore {
       allow delete: if isValidId(parentId) && isSuperAdmin();
     }
 
+    // Public school gallery: anyone can read published photos; authorized school staff manage the collection.
+    match /gallery_photos/{photoId} {
+      allow get, list: if isValidId(photoId) &&
+        resource.data.title is string &&
+        resource.data.imageUrl is string &&
+        resource.data.category is string &&
+        resource.data.eventDate is string;
+      allow create: if isValidId(photoId) && hasPerm('publish') &&
+        incoming().title is string && incoming().title.size() <= 140 &&
+        incoming().caption is string && incoming().caption.size() <= 300 &&
+        incoming().category is string && incoming().category.size() <= 60 &&
+        incoming().imageUrl is string && incoming().imageUrl.size() <= 1000 &&
+        incoming().eventDate is string && incoming().eventDate.size() <= 20 &&
+        incoming().isDemo is bool && incoming().createdBy is string &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(photoId) && hasPerm('publish') &&
+        incoming().title is string && incoming().title.size() <= 140 &&
+        incoming().caption is string && incoming().caption.size() <= 300 &&
+        incoming().category is string && incoming().category.size() <= 60 &&
+        incoming().imageUrl is string && incoming().imageUrl.size() <= 1000 &&
+        incoming().eventDate is string && incoming().eventDate.size() <= 20 &&
+        incoming().isDemo is bool && incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(photoId) && hasPerm('delete');
+    }
+
     // Public student result lookup: clients may fetch one published result by its opaque Student ID key, never list the collection.
     match /public_results/{resultId} {
       allow get: if isValidId(resultId) && resource.data.published == true;
