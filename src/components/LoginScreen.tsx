@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { auth, db } from '../firebase';
 import { ShieldCheck, Lock, ArrowRight, AlertCircle, Building2, Globe } from 'lucide-react';
 import { SCHOOL_LOGO_URL, SCHOOL_MOTTO, SCHOOL_NAME } from '../types/smis';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -20,8 +23,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [email, setEmail] = useState('iruoghenedemonstrationschool@gmail.com');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [teacherSignup, setTeacherSignup] = useState(false);
+  const [teacherName, setTeacherName] = useState('');
+  const [teacherPhone, setTeacherPhone] = useState('');
+  const [localError, setLocalError] = useState<string | null>(null);
 
-  const handleEmailLogin = async (event: React.FormEvent) => {
+  const handleTeacherSignup = async (event: React.FormEvent) => {\n    event.preventDefault(); setSigningIn(true); setLocalError(null);\n    try { const credential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password); await setDoc(doc(db, 'staff_requests', credential.user.uid), { uid: credential.user.uid, email: credential.user.email?.toLowerCase() || email.trim().toLowerCase(), fullName: teacherName.trim(), phone: teacherPhone.trim(), requestedRole: 'teacher', status: 'pending', createdAt: serverTimestamp() }); }\n    catch (err) { setLocalError(err instanceof Error ? err.message : 'Teacher registration could not be submitted.'); } finally { setSigningIn(false); }\n  };\n\n  const handleEmailLogin = async (event: React.FormEvent) => {
     event.preventDefault();
     setSigningIn(true);
     try {
@@ -92,7 +99,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     <p className="font-semibold">Account Not Authorised for Staff Portal</p>
                     <p className="mt-1 text-xs leading-relaxed text-amber-900">
                       The signed-in account (<span className="font-mono">{accessDeniedEmail}</span>)
-                      does not have an active staff or Super Admin profile. Parents and students do
+                      does not yet have an approved staff profile. If you registered as a teacher, your request is awaiting Super Admin approval and class assignment. Parents and students do
                       not log into this management system — please use the public school website.
                     </p>
                     <button
@@ -107,10 +114,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </div>
             ) : (
               <>
-                {error && (
+                {(localError || error) && (
                   <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800 flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
-                    <span>{error}</span>
+                    <span>{localError || error}</span>
                   </div>
                 )}
 
@@ -135,6 +142,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </form>
+                <button type="button" onClick={() => { setTeacherSignup(v => !v); setLocalError(null); }} className="mt-4 w-full rounded-xl border border-[#D8E6DC] px-4 py-3 text-sm font-semibold text-[#0B5728] hover:bg-[#F6FAF7]">{teacherSignup ? 'Back to staff sign-in' : 'Teacher? Create an account and request approval'}</button>
+                {teacherSignup && <form onSubmit={handleTeacherSignup} className="mt-4 space-y-3 rounded-xl bg-[#F6FAF7] p-4">
+                  <p className="text-xs leading-relaxed text-[#4E6554]">Create your teacher profile. Your account remains locked until the Super Admin reviews your request, assigns classes and permissions.</p>
+                  <label className="block text-xs font-semibold">Full name<input required value={teacherName} onChange={e=>setTeacherName(e.target.value)} placeholder="Your full name" className="mt-1 w-full rounded-xl border border-[#D8E6DC] bg-white px-3 py-2.5 text-sm"/></label>
+                  <label className="block text-xs font-semibold">Phone number<input required value={teacherPhone} onChange={e=>setTeacherPhone(e.target.value)} placeholder="080…" className="mt-1 w-full rounded-xl border border-[#D8E6DF] bg-white px-3 py-2.5 text-sm"/></label>
+                  <p className="text-[11px] text-[#64816C]">Use the email and password entered above to create your secure login.</p>
+                  <button type="submit" disabled={signingIn} className="w-full rounded-xl bg-[#0B5728] px-4 py-3 text-sm font-bold text-white disabled:opacity-60">{signingIn ? 'Submitting request…' : 'Create Teacher Account'}</button>
+                </form>}
               </>
             )}
 
