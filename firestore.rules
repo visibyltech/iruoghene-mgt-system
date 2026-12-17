@@ -842,6 +842,20 @@ service cloud.firestore {
       allow delete: if isValidId(parentId) && isSuperAdmin();
     }
 
+    // Public student result lookup: clients may fetch one published result by its opaque Student ID key, never list the collection.
+    match /public_results/{resultId} {
+      allow get: if isValidId(resultId) && resource.data.published == true;
+      allow list: if false;
+      allow create, update: if isValidId(resultId) &&
+        (isSuperAdmin() || (isActiveStaff() && hasPerm('publish'))) &&
+        incoming().published == true &&
+        incoming().studentIdNumber is string && incoming().studentIdNumber.size() <= 40 &&
+        incoming().studentName is string && incoming().studentName.size() <= 140 &&
+        incoming().className is string && incoming().className.size() <= 100 &&
+        incoming().results is list && incoming().results.size() <= 12;
+      allow delete: if isSuperAdmin();
+    }
+
     match /audit_logs/{logId} {
       allow get: if isValidId(logId) && isSuperAdmin();
       allow list: if isSuperAdmin() && resource.data.actorUid is string;
