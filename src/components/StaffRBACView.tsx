@@ -57,10 +57,10 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
   classes,
   onRefresh,
 }) => {
-  const { isSuperAdmin, logAudit } = useAuth();
-  const [activeTab, setActiveTab] = useState<'staff' | 'invites' | 'departments'>('staff');
+  const { isSuperAdmin, logAudit, staffProfile } = useAuth();
+  const [activeTab, setActiveTab] = useState<'staff' | 'requests' | 'invites' | 'departments'>('staff');
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);\n  const [requestClassSelections, setRequestClassSelections] = useState<Record<string, string[]>>({});
 
   // New Staff Invite Form
   const [inviteEmail, setInviteEmail] = useState('');
@@ -87,6 +87,31 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
   const handleRoleChange = (role: StaffRole) => {
     setInviteRole(role);
     setInvitePerms({ ...ROLE_PERMISSION_PRESETS[role] });
+  };
+
+  const handleTeacherRequestReview = async (request: TeacherSignupRequest, decision: 'approved' | 'rejected') => {
+    if (!isSuperAdmin || !staffProfile) return;
+    setBusy(true); setFeedback(null);
+    try {
+      if (decision === 'approved') {
+        const assignedClasses = requestClassSelections[request.uid] || [];
+        if (assignedClasses.length === 0) { setFeedback('Select at least one class before approving this teacher.'); return; }
+        const chosen = classes.filter(cls => assignedClasses.includes(cls.id));
+        const section = chosen.length && chosen.every(cls => cls.section === chosen[0].section) ? chosen[0].section : 'all';
+        const subjects = Array.from(new Set(chosen.flatMap(cls => cls.subjects || [])));
+        const staffNumber = `IDS/STF/${String(staffList.length + 1).padStart(3, '0')}`;
+        await createDocumentWithId('staff', request.uid, {
+          uid: request.uid, email: request.email.toLowerCase(), fullName: request.fullName,
+          staffNumber, phone: request.phone, photoUrl: '', departmentId: departments.find(d => /academic/i.test(d.name))?.id || 'dept_academic',
+          role: 'teacher', assignedSection: section, assignedClasses, assignedSubjects: subjects,
+          permissions: { ...ROLE_PERMISSION_PRESETS.teacher }, salaryBasic: 0, status: 'active',
+        });
+      }
+      await updateDocumentFields('staff_requests', request.uid, { status: decision, reviewedByUid: staffProfile.uid });
+      await logAudit(decision === 'approved' ? 'APPROVED_TEACHER_SIGNUP' : 'REJECTED_TEACHER_SIGNUP', 'staff_requests', request.uid, `${decision} teacher access request for ${request.fullName}`);
+      setFeedback(decision === 'approved' ? `Approved ${request.fullName}; their staff profile and selected class access are active.` : `Rejected teacher registration for ${request.fullName}.`);
+      await onRefresh();
+    } finally { setBusy(false); }
   };
 
   const handleCreateInvite = async (e: React.FormEvent) => {
@@ -217,7 +242,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
         <div className="flex items-center gap-1 rounded-lg bg-[#EDF5EF] p-1">
           {[
             { id: 'staff', label: `Active Staff (${staffList.length})` },
-            { id: 'invites', label: `Authorised Onboarding (${staffInvites.length})` },
+            { id: 'requests', label: `Teacher Requests (${teacherRequests.filter(r => r.status === 'pending').length})` },\n            { id: 'invites', label: `Authorised Onboarding (${staffInvites.length})` },
             { id: 'departments', label: `Departments (${departments.length})` },
           ].map((tab) => (
             <button
@@ -464,6 +489,14 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {activeTab === 'requests' && (
+        <section className="space-y-4">
+          <div className="rounded-xl border border-[#D8E6DC] bg-white p-5"><h2 className="text-lg font-bold">Teacher registration requests</h2><p className="mt-1 text-xs text-[#64816C]">Review each teacher, choose the class or classes they will teach, then approve. Approval activates their staff account with teacher permissions only.</p></div>
+          {teacherRequests.filter(r => r.status === 'pending').map(request => <article key={request.uid} className="rounded-xl border border-[#D8E6DC] bg-white p-5 space-y-4"><div><h3 className="font-bold">{request.fullName}</h3><p className="text-xs text-[#64816C]">{request.email} · {request.phone} · Waiting for approval</p></div><div><p className="mb-2 text-xs font-semibold">Assign class(es) before approval</p><div className="flex flex-wrap gap-2">{classes.map(cls=>{const selected=(requestClassSelections[request.uid]||[]).includes(cls.id);return <button type="button" key={cls.id} onClick={()=>setRequestClassSelections(prev=>({...prev,[request.uid]:selected?(prev[request.uid]||[]).filter(id=>id!==cls.id):[...(prev[request.uid]||[]),cls.id]}))} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${selected?'border-[#118A27] bg-[#118A27] text-white':'border-[#D8E6DF] bg-[#F8FBF9] text-[#4E6554]'}`}>{cls.name} {cls.arm}</button>})}</div></div><div className="flex flex-wrap gap-2"><button disabled={busy||!isSuperAdmin} onClick={()=>handleTeacherRequestReview(request,'approved')} className="rounded-xl bg-[#0B5728] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">Approve & activate teacher</button><button disabled={busy||!isSuperAdmin} onClick={()=>handleTeacherRequestReview(request,'rejected')} className="rounded-xl border border-rose-200 px-4 py-2.5 text-xs font-bold text-rose-700 disabled:opacity-50">Reject request</button></div></article>)}
+          {teacherRequests.filter(r=>r.status==='pending').length===0&&<div className="rounded-xl border border-[#D8E6DF] bg-white p-8 text-center text-sm text-[#64816C]">No pending teacher registration requests.</div>}
+        </section>
       )}
 
       {activeTab === 'invites' && (
