@@ -51,69 +51,25 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-6 py-12">
-        <div className="grid w-full gap-10 lg:grid-cols-12 items-stretch">
-          {/* Left Institutional Identity Column */}
-          <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl bg-[#0B4217] p-8 sm:p-10 text-white">
-            <div>
-              <div className="flex items-center gap-4">
-                <div className="h-20 w-20 rounded-full bg-white p-1.5 shrink-0">
-                  <img
-                    src={SCHOOL_LOGO_URL}
-                    alt={SCHOOL_NAME}
-                    className="h-full w-full rounded-full object-contain"
-                  />
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-[#A8E6B5]">
-                    Private Institutional Portal · Nigeria
-                  </p>
-                  <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                    {SCHOOL_NAME}
-                  </h1>
-                  <p className="mt-1 text-xs font-semibold tracking-widest text-[#19B332]">
-                    {SCHOOL_MOTTO}
-                  </p>
-                </div>
+        <div className="grid w-full gap-10 lg:grid-cols-9 items-stretch">
+          {/* Compact School Identity Panel */}
+          <div className="lg:col-span-4 flex flex-col justify-center rounded-2xl bg-[#0B4217] p-5 sm:p-6 text-white">
+            <div className="flex items-center gap-3">
+              <div className="h-14 w-14 rounded-full bg-white p-1 shrink-0">
+                <img src={SCHOOL_LOGO_URL} alt={SCHOOL_NAME} className="h-full w-full rounded-full object-contain" />
               </div>
-
-              <h2 className="mt-8 text-xl sm:text-2xl font-semibold text-white text-balance leading-snug">
-                School Management Information System
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-white/80 max-w-xl">
-                Unified private workspace for the School Owner, Administrators, Teachers, Bursary,
-                Examinations, Admissions, HR, and Operational Departments across Nursery, Primary,
-                and Secondary sections.
-              </p>
-
-              <div className="mt-8 grid gap-4 sm:grid-cols-2 border-t border-white/15 pt-6">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                    <Building2 className="w-4 h-4 text-[#19B332]" />
-                    <span>10 Authorised Departments</span>
-                  </div>
-                  <p className="text-xs text-white/70">
-                    Granular Super Admin permissions, audit trails, and class-scoped teacher access.
-                  </p>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                    <Globe className="w-4 h-4 text-[#19B332]" />
-                    <span>Public Website & SMS Sync</span>
-                  </div>
-                  <p className="text-xs text-white/70">
-                    Parents access results and fees on the school website and receive verified SMS alerts.
-                  </p>
-                </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-medium text-[#A8E6B5]">Private Institutional Portal</p>
+                <h1 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight">{SCHOOL_NAME}</h1>
+                <p className="mt-1 text-[10px] font-semibold tracking-widest text-[#19B332]">{SCHOOL_MOTTO}</p>
               </div>
             </div>
-
-            <div className="mt-8 border-t border-white/15 pt-4 text-xs text-white/70">
-              Restricted Staff Access Only — Parents must sign in through the official public school website.
-            </div>
+            <h2 className="mt-5 text-lg sm:text-xl font-semibold text-white leading-snug">School Management Information System</h2>
+            <p className="mt-2 text-xs leading-relaxed text-white/75">Secure staff portal for school administration, teachers, finance, admissions, and academic operations.</p>
           </div>
 
           {/* Right Authentication Panel */}
-          <div className="lg:col-span-5 flex flex-col justify-center rounded-2xl border border-[#D8E6DC] bg-white p-8 sm:p-10">
+          <div className="lg:col-span-5 flex flex-col justify-center rounded-2xl border border-[#D8E6DC] bg-white p-5 sm:p-7">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#118A27]">
               <Lock className="w-4 h-4" />
               <span>Authorised Staff Sign-In</span>
