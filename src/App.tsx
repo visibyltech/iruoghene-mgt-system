@@ -496,7 +496,7 @@ const SMISWorkspace: React.FC = () => {
             <OverviewDashboard
               settings={settings}
               departments={departments}
-              classes={classes}
+              classes={staffProfile.role === 'teacher' ? classes.filter((cls) => staffProfile.assignedClasses.includes(cls.id)) : classes}
               staffList={staffList}
               students={students}
               attendance={attendance}
