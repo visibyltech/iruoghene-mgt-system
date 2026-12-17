@@ -72,7 +72,7 @@ export interface StaffProfile {
   status: 'active' | 'suspended' | 'on_leave';
 }
 
-export interface StaffInvite {
+export interface TeacherSignupRequest {\n  id: string;\n  uid: string;\n  email: string;\n  fullName: string;\n  phone: string;\n  requestedRole: 'teacher';\n  status: 'pending' | 'approved' | 'rejected';\n  createdAt?: unknown;\n}\n\nexport interface StaffInvite {
   id: string;
   email: string;
   fullName: string;
