@@ -488,6 +488,7 @@ const SMISWorkspace: React.FC = () => {
             <OverviewDashboard
               settings={settings}
               departments={departments}
+              classes={classes}
               staffList={staffList}
               students={students}
               attendance={attendance}
