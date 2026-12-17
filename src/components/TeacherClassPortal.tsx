@@ -531,7 +531,6 @@ export const TeacherClassPortal: React.FC<TeacherClassPortalProps> = ({
                 </div>
               )}
             </div>
-            </div>
             </>
           )}
 
