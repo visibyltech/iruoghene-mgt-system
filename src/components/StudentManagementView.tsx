@@ -88,7 +88,7 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
     setBusy(true);
     try {
       const year = new Date().getFullYear();
-      const studentIdNumber = `IDS/${year}/${String(Date.now()).slice(-7)}`;
+      const studentIdNumber = `IDS/${year}/${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
       const idx = students.length + 1;
       const id = `stu_${Date.now()}`;
       const defaultFee = cls.section === 'nursery' ? 115000 : cls.section === 'primary' ? 150000 : 200000;
