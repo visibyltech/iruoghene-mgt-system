@@ -132,7 +132,7 @@ const SMISWorkspace: React.FC = () => {
   const [settings, setSettings] = useState<SchoolSettings | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [staffList, setStaffList] = useState<StaffProfile[]>([]);
-  const [staffInvites, setStaffInvites] = useState<StaffInvite[]>([]);
+  const [staffInvites, setStaffInvites] = useState<StaffInvite[]>([]);\n  const [teacherRequests, setTeacherRequests] = useState<TeacherSignupRequest[]>([]);
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
