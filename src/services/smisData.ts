@@ -172,7 +172,9 @@ export async function initializeSchoolBaseline(): Promise<void> {
   // whose security rule rejected setup. These merge writes are safe to retry.
   const writeBaselineDoc = async (collectionName: string, documentId: string, data: Record<string, unknown>) => {
     try {
-      await setDoc(doc(db, collectionName, documentId), data, { merge: true });
+      // Replace the baseline document completely: an earlier failed setup may have left
+      // forbidden legacy fields (for example `id`) in the document. Merge would retain them.
+      await setDoc(doc(db, collectionName, documentId), data);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       throw new Error(`Firestore denied setup write at ${collectionName}/${documentId}: ${reason}`);
