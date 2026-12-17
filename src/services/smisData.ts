@@ -168,67 +168,58 @@ export const INITIAL_FEE_STRUCTURES = [
 ];
 
 export async function initializeSchoolBaseline(): Promise<void> {
-  const batch = writeBatch(db);
+  // Write documents one at a time so Firestore reports the exact collection/document
+  // whose security rule rejected setup. These merge writes are safe to retry.
+  const writeBaselineDoc = async (collectionName: string, documentId: string, data: Record<string, unknown>) => {
+    try {
+      await setDoc(doc(db, collectionName, documentId), data, { merge: true });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`Firestore denied setup write at ${collectionName}/${documentId}: ${reason}`);
+    }
+  };
 
-  batch.set(
-    doc(db, 'school_settings', 'main'),
-    {
-      schoolName: SCHOOL_NAME,
-      motto: SCHOOL_MOTTO,
-      activeSession: '2026/2027',
-      activeTerm: 'First Term',
-      promotionPassMark: 50,
-      smsProvider: 'termii',
-      smsAutoAttendance: true,
-      smsAutoFeeReminder: true,
-      smsAutoResults: true,
-      publicWebsiteUrl: 'https://iruogheneschool.edu.ng',
-      updatedAt: serverTimestamp(),
-    },
-    { merge: true }
-  );
+  await writeBaselineDoc('school_settings', 'main', {
+    schoolName: SCHOOL_NAME,
+    motto: SCHOOL_MOTTO,
+    activeSession: '2026/2027',
+    activeTerm: 'First Term',
+    promotionPassMark: 50,
+    smsProvider: 'termii',
+    smsAutoAttendance: true,
+    smsAutoFeeReminder: true,
+    smsAutoResults: true,
+    publicWebsiteUrl: 'https://iruogheneschool.com.ng',
+    updatedAt: serverTimestamp(),
+  });
 
   for (const dept of INITIAL_DEPARTMENTS) {
-    batch.set(
-      doc(db, 'departments', dept.id),
-      {
-        name: dept.name,
-        code: dept.code,
-        headName: dept.headName,
-        description: dept.description,
-        status: 'active',
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+    await writeBaselineDoc('departments', dept.id, {
+      name: dept.name,
+      code: dept.code,
+      headName: dept.headName,
+      description: dept.description,
+      status: 'active',
+      updatedAt: serverTimestamp(),
+    });
   }
 
   for (const cls of INITIAL_CLASSES) {
-    batch.set(
-      doc(db, 'classes', cls.id),
-      {
-        name: cls.name,
-        arm: cls.arm,
-        section: cls.section,
-        classTeacherName: 'Unassigned',
-        capacity: cls.capacity,
-        subjects: cls.subjects,
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+    await writeBaselineDoc('classes', cls.id, {
+      name: cls.name,
+      arm: cls.arm,
+      section: cls.section,
+      classTeacherName: 'Unassigned',
+      capacity: cls.capacity,
+      subjects: cls.subjects,
+      updatedAt: serverTimestamp(),
+    });
   }
 
   for (const fee of INITIAL_FEE_STRUCTURES) {
-    batch.set(
-      doc(db, 'fee_structures', fee.id),
-      {
-        ...fee,
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+    await writeBaselineDoc('fee_structures', fee.id, {
+      ...fee,
+      updatedAt: serverTimestamp(),
+    });
   }
-
-  await batch.commit();
 }
