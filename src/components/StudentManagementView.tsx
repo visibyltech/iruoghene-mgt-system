@@ -244,6 +244,12 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
         </form>
       )}
 
+      {/* Class directory stays visible in the Full Student Register, including empty classes. */}
+      <section className="rounded-xl border border-[#D8E6DC] bg-white p-5">
+        <div className="mb-4"><h2 className="text-lg font-bold text-[#0D2112]">Classes & student directory</h2><p className="mt-1 text-xs text-[#4E6554]">Every configured class is listed below, including classes with no enrolled students yet.</p></div>
+        {classes.length === 0 ? <p className="rounded-lg bg-[#F6FAF7] p-4 text-sm text-[#4E6554]">No class records are available. Use School Setup → Classes to add them.</p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{classes.map((cls) => { const count = students.filter((stu) => stu.classId === cls.id && stu.status !== 'withdrawn').length; return <div key={cls.id} className="rounded-xl border border-[#D8E6DC] bg-[#F8FBF9] p-4"><div className="flex items-start justify-between gap-2"><GraduationCap className="h-5 w-5 text-emerald-700"/><span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold text-emerald-800">{count} students</span></div><p className="mt-3 font-bold text-[#0D2112]">{cls.name} {cls.arm}</p><p className="mt-1 text-[11px] capitalize text-[#64816C]">{cls.section} section</p></div>;})}</div>}
+      </section>
+
       {/* Registry Table */}
       <div className="rounded-xl border border-[#D8E6DC] bg-white overflow-hidden">
         <div className="overflow-x-auto">
