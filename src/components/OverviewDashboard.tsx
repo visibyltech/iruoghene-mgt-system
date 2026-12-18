@@ -23,7 +23,7 @@ interface OverviewDashboardProps {
   isSuperAdmin: boolean;
   onNavigate: (route: PortalRoute) => void;
   onOpenClass: (classId: string) => void;
-  onInitializeBaseline: () => Promise<void>;
+  onOpenSchoolSetup: () => void;
   initializing: boolean;
 }
 
@@ -56,7 +56,7 @@ const periodLabel: Record<Period, string> = {
 
 export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   settings, departments, classes, staffList, students, attendance, transactions, expenses,
-  admissions, isSuperAdmin, onNavigate, onOpenClass, onInitializeBaseline, initializing,
+  admissions, isSuperAdmin, onNavigate, onOpenClass, onOpenSchoolSetup, initializing,
 }) => {
   const [period, setPeriod] = useState<Period>('month');
   const now = new Date();
@@ -130,7 +130,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
             </div>
           </div>
           <div className="relative flex flex-wrap gap-2">
-            {isSuperAdmin && departments.length === 0 && <button onClick={onInitializeBaseline} disabled={initializing} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#0B5728] shadow hover:bg-emerald-50 disabled:opacity-60"><Sparkles className="h-4 w-4" />{initializing ? 'Setting up...' : 'Set up school'}</button>}
+            {isSuperAdmin && <button onClick={onOpenSchoolSetup} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#0B5728] shadow hover:bg-emerald-50"><Sparkles className="h-4 w-4" />Set up school</button>}
             <button onClick={() => onNavigate('finance')} className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur hover:bg-white/20"><CircleDollarSign className="h-4 w-4" /> Finance & Accounts <ArrowUpRight className="h-3.5 w-3.5" /></button>
             {isSuperAdmin && <button onClick={() => onNavigate('staff_rbac')} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#0B5728] hover:bg-emerald-50"><ShieldCheck className="h-4 w-4" /> Staff access</button>}
           </div>
