@@ -150,15 +150,10 @@ export const INITIAL_DEPARTMENTS = [
 ];
 
 export const INITIAL_CLASSES = [
-  { id: 'nur_1a', name: 'Nursery 1', arm: 'A', section: 'nursery', capacity: 25, subjects: ['Literacy & Phonics', 'Numeracy', 'Rhymes & Rhythm', 'Social Habits', 'Health Habits', 'Creative Arts'] },
-  { id: 'nur_2a', name: 'Nursery 2', arm: 'A', section: 'nursery', capacity: 25, subjects: ['Literacy & Phonics', 'Numeracy', 'Basic Science', 'Social Habits', 'Handwriting', 'Christian Religious Knowledge'] },
-  { id: 'pri_1a', name: 'Primary 1', arm: 'A', section: 'primary', capacity: 30, subjects: ['English Language', 'Mathematics', 'Basic Science & Tech', 'Civic Education', 'Quantitative Reasoning', 'Verbal Reasoning', 'CRS'] },
-  { id: 'pri_3a', name: 'Primary 3', arm: 'A', section: 'primary', capacity: 32, subjects: ['English Language', 'Mathematics', 'Basic Science & Tech', 'Social Studies', 'Agricultural Science', 'Computer Studies', 'CRS'] },
-  { id: 'pri_5a', name: 'Primary 5', arm: 'A', section: 'primary', capacity: 35, subjects: ['English Language', 'Mathematics', 'Basic Science & Tech', 'Civic Education', 'Home Economics', 'Computer Studies', 'CRS'] },
-  { id: 'jss_1a', name: 'JSS 1', arm: 'A', section: 'secondary', capacity: 35, subjects: ['English Studies', 'Mathematics', 'Basic Science', 'Basic Technology', 'Business Studies', 'Civic Education', 'Computer Studies', 'CRS'] },
-  { id: 'jss_2a', name: 'JSS 2', arm: 'A', section: 'secondary', capacity: 35, subjects: ['English Studies', 'Mathematics', 'Basic Science', 'Basic Technology', 'Social Studies', 'Agricultural Science', 'French'] },
-  { id: 'ss_1s', name: 'SS 1', arm: 'Science', section: 'secondary', capacity: 35, subjects: ['English Language', 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'Civic Education', 'Data Processing', 'Further Mathematics'] },
-  { id: 'ss_2a', name: 'SS 2', arm: 'Arts', section: 'secondary', capacity: 35, subjects: ['English Language', 'Mathematics', 'Literature in English', 'Government', 'Economics', 'CRS', 'Civic Education'] },
+  ...Array.from({ length: 3 }, (_, index) => ({ id: `nur_${index + 1}a`, name: `Nursery ${index + 1}`, arm: 'A', section: 'nursery' as const, capacity: 25, subjects: ['Literacy & Phonics', 'Numeracy', 'Rhymes & Rhythm', 'Social Habits', 'Health Habits', 'Creative Arts'] })),
+  ...Array.from({ length: 6 }, (_, index) => ({ id: `pri_${index + 1}a`, name: `Primary ${index + 1}`, arm: 'A', section: 'primary' as const, capacity: 30, subjects: ['English Language', 'Mathematics', 'Basic Science & Tech', 'Civic Education', 'Computer Studies', 'CRS'] })),
+  ...Array.from({ length: 3 }, (_, index) => ({ id: `jss_${index + 1}a`, name: `JSS ${index + 1}`, arm: 'A', section: 'secondary' as const, capacity: 35, subjects: ['English Studies', 'Mathematics', 'Basic Science', 'Basic Technology', 'Business Studies', 'Civic Education', 'Computer Studies'] })),
+  ...Array.from({ length: 3 }, (_, index) => ({ id: `ss_${index + 1}a`, name: `SS ${index + 1}`, arm: 'A', section: 'secondary' as const, capacity: 35, subjects: ['English Language', 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'Civic Education', 'Data Processing'] })),
 ];
 
 export const INITIAL_FEE_STRUCTURES = [
