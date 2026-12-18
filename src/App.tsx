@@ -301,8 +301,17 @@ const SMISWorkspace: React.FC = () => {
     if (initializing) return;
     setInitializing(true);
     try {
+      // Baseline writes are the setup operation. Do not report them as failed
+      // merely because a later dashboard LIST/refresh is denied by Firestore.
       await initializeSchoolBaseline();
-      await loadWorkspaceData();
+      window.alert('School setup writes completed. Departments, classes, and fee structures were submitted. The dashboard will now refresh; if refresh fails, setup itself was not rolled back.');
+      try {
+        await loadWorkspaceData();
+      } catch (refreshError) {
+        console.error('Baseline setup completed, but dashboard refresh failed:', refreshError);
+        const refreshMessage = refreshError instanceof Error ? refreshError.message : String(refreshError);
+        window.alert('School setup completed, but dashboard refresh failed. Check Firestore LIST access for the affected collection.\n\nRefresh error: ' + refreshMessage);
+      }
       try {
         await logAudit(
           'INITIALIZED_SCHOOL_BASELINE',
@@ -313,7 +322,6 @@ const SMISWorkspace: React.FC = () => {
       } catch (auditError) {
         console.warn('School setup succeeded, but audit logging failed:', auditError);
       }
-      window.alert('School setup completed successfully. Departments, classes, and fee structures have been created. The dashboard has been refreshed.');
     } catch (error) {
       console.error('School baseline setup failed:', error);
       const message = error instanceof Error ? error.message : String(error);
