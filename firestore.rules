@@ -604,7 +604,7 @@ service cloud.firestore {
 
     match /classes/{classId} {
       allow get: if isValidId(classId) && (isSuperAdmin() || isActiveStaff());
-      allow list: if (isSuperAdmin() || isActiveStaff()) && resource.data.section in ['nursery', 'primary', 'secondary'];
+      allow list: if isSuperAdmin() || (isActiveStaff() && resource.data.section in ['nursery', 'primary', 'secondary']);
       allow create: if isValidId(classId) && (isSuperAdmin() || (isLeadershipOrOfficer() && hasPerm('create'))) && isValidClass(incoming());
       allow update: if isValidId(classId) && isValidClass(incoming()) && (
         isSuperAdmin() ||
@@ -703,7 +703,7 @@ service cloud.firestore {
 
     match /fee_structures/{feeId} {
       allow get: if isValidId(feeId) && (isSuperAdmin() || isActiveStaff() || isActiveParent());
-      allow list: if (isSuperAdmin() || isActiveStaff() || isActiveParent()) && resource.data.section in ['nursery', 'primary', 'secondary'];
+      allow list: if isSuperAdmin() || isActiveStaff() || (isActiveParent() && resource.data.section in ['nursery', 'primary', 'secondary']);
       allow create, update: if isValidId(feeId) && (isSuperAdmin() || (isFinanceOfficer() && hasPerm('edit'))) && isValidFeeStructure(incoming());
       allow delete: if isValidId(feeId) && isSuperAdmin();
     }
