@@ -515,7 +515,7 @@ service cloud.firestore {
 
     match /school_settings/{settingId} {
       allow get: if isValidId(settingId) && (isSuperAdmin() || isActiveStaff());
-      allow list: if (isSuperAdmin() || isActiveStaff()) && resource.data.schoolName is string;
+      allow list: if isSuperAdmin() || isActiveStaff();
       allow create, update: if isValidId(settingId) && isSuperAdmin();
       allow delete: if false;
     }
