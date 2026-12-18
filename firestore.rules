@@ -522,7 +522,7 @@ service cloud.firestore {
 
     match /departments/{departmentId} {
       allow get: if isValidId(departmentId) && (isSuperAdmin() || isActiveStaff());
-      allow list: if (isSuperAdmin() || isActiveStaff()) && resource.data.status in ['active', 'inactive'];
+      allow list: if isSuperAdmin() || (isActiveStaff() && resource.data.status in ['active', 'inactive']);
       allow create: if isValidId(departmentId) && isSuperAdmin() && isValidDepartment(incoming());
       allow update: if isValidId(departmentId) && isSuperAdmin() && isValidDepartment(incoming()) &&
         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'headName', 'description', 'status', 'updatedAt']);
