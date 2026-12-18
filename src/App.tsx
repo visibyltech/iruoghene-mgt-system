@@ -181,6 +181,26 @@ const SMISWorkspace: React.FC = () => {
     }
   };
 
+  // Dashboard panels load independently so one collection permission failure
+  // cannot blank every other panel (notably the class cards).
+  const safeFetchCollection = async <T,>(
+    collectionName: string,
+    maxRows = 100,
+    constraints: ReturnType<typeof where>[] = []
+  ): Promise<T[]> => {
+    try {
+      return await fetchCollection<T>(collectionName, maxRows, constraints);
+    } catch (error) {
+      console.error(`Dashboard collection load failed: ${collectionName}`, error);
+      return [];
+    }
+  };
+
+  const safeFetchOrderedCollection = async <T,>(collectionName: string, orderField: string, direction: 'asc' | 'desc' = 'desc', maxRows = 100): Promise<T[]> => {
+    try { return await fetchOrderedCollection<T>(collectionName, orderField, direction, maxRows); }
+    catch (error) { console.error(`Dashboard ordered collection load failed: ${collectionName}`, error); return []; }
+  };
+
   const loadWorkspaceData = useCallback(async () => {
     if (!authReady || !user || !staffProfile) return;
     setLoadingData(true);
@@ -206,17 +226,17 @@ const SMISWorkspace: React.FC = () => {
         inventoryRows,
         smsRows,
       ] = await Promise.all([
-        fetchCollection<SchoolSettings>('school_settings', 5),
-        fetchCollection<Department>('departments', 30),
-        fetchCollection<SchoolClass>('classes', 50),
-        fetchCollection<FeeStructure>('fee_structures', 50),
-        fetchCollection<CalendarEvent>('calendar_events', 60),
-        fetchCollection<AnnouncementItem>('announcements', 50),
-        fetchCollection<TimetableSlot>('timetables', 100),
-        fetchCollection<LibraryBook>('library_books', 80),
-        fetchCollection<TransportRoute>('transport_routes', 40),
-        fetchCollection<InventoryAsset>('inventory_assets', 80),
-        fetchCollection<SmsLogRecord>('sms_logs', 100),
+        safeFetchCollection<SchoolSettings>('school_settings', 5),
+        safeFetchCollection<Department>('departments', 30),
+        safeFetchCollection<SchoolClass>('classes', 50),
+        safeFetchCollection<FeeStructure>('fee_structures', 50),
+        safeFetchCollection<CalendarEvent>('calendar_events', 60),
+        safeFetchCollection<AnnouncementItem>('announcements', 50),
+        safeFetchCollection<TimetableSlot>('timetables', 100),
+        safeFetchCollection<LibraryBook>('library_books', 80),
+        safeFetchCollection<TransportRoute>('transport_routes', 40),
+        safeFetchCollection<InventoryAsset>('inventory_assets', 80),
+        safeFetchCollection<SmsLogRecord>('sms_logs', 100),
       ]);
 
       setSettings(settingsRows[0] || null);
@@ -234,11 +254,11 @@ const SMISWorkspace: React.FC = () => {
       // Class-scoped or leadership academic records
       if (!isTeacher || staffProfile.assignedClasses.length > 0) {
         const [stuRows, attRows, assRows, hwRows, discRows] = await Promise.all([
-          fetchCollection<Student>('students', 200, teacherClassScope),
-          fetchCollection<AttendanceRecord>('attendance', 200, teacherClassScope),
-          fetchCollection<Assessment>('assessments', 200, teacherClassScope),
-          fetchCollection<HomeworkItem>('homework', 100, teacherClassScope),
-          fetchCollection<DisciplineRecord>('discipline_records', 100, teacherClassScope),
+          safeFetchCollection<Student>('students', 200, teacherClassScope),
+          safeFetchCollection<AttendanceRecord>('attendance', 200, teacherClassScope),
+          safeFetchCollection<Assessment>('assessments', 200, teacherClassScope),
+          safeFetchCollection<HomeworkItem>('homework', 100, teacherClassScope),
+          safeFetchCollection<DisciplineRecord>('discipline_records', 100, teacherClassScope),
         ]);
         setStudents(stuRows);
         setAttendance(attRows);
@@ -249,9 +269,9 @@ const SMISWorkspace: React.FC = () => {
 
       if (isLeader || role === 'hr_officer' || role === 'bursar') {
         const [stRows, saRows, prRows] = await Promise.all([
-          fetchCollection<StaffProfile>('staff', 100),
-          fetchCollection<StaffAttendanceRecord>('staff_attendance', 100),
-          fetchCollection<PayrollRecord>('payroll', 100),
+          safeFetchCollection<StaffProfile>('staff', 100),
+          safeFetchCollection<StaffAttendanceRecord>('staff_attendance', 100),
+          safeFetchCollection<PayrollRecord>('payroll', 100),
         ]);
         setStaffList(stRows);
         setStaffAttendance(saRows);
@@ -261,16 +281,16 @@ const SMISWorkspace: React.FC = () => {
       }
 
       if (isLeader || role === 'hr_officer') {
-        setStaffInvites(await fetchCollection<StaffInvite>('staff_invites', 100));
+        setStaffInvites(await safeFetchCollection<StaffInvite>('staff_invites', 100));
       }
       if (isSuperAdmin) {
-        setTeacherRequests(await fetchCollection<TeacherSignupRequest>('staff_requests', 100));
+        setTeacherRequests(await safeFetchCollection<TeacherSignupRequest>('staff_requests', 100));
       }
 
       if (isLeader || role === 'bursar') {
         const [txRows, expRows] = await Promise.all([
-          fetchCollection<FinancialTransaction>('transactions', 150),
-          fetchCollection<ExpenseRecord>('expenses', 100),
+          safeFetchCollection<FinancialTransaction>('transactions', 150),
+          safeFetchCollection<ExpenseRecord>('expenses', 100),
         ]);
         setTransactions(txRows);
         setExpenses(expRows);
@@ -278,15 +298,15 @@ const SMISWorkspace: React.FC = () => {
 
       if (isLeader || role === 'admissions_officer') {
         const [admRows, parRows] = await Promise.all([
-          fetchCollection<AdmissionApplication>('admissions', 120),
-          fetchCollection<ParentPortalAccount>('parent_portal_accounts', 120),
+          safeFetchCollection<AdmissionApplication>('admissions', 120),
+          safeFetchCollection<ParentPortalAccount>('parent_portal_accounts', 120),
         ]);
         setAdmissions(admRows);
         setParents(parRows);
       }
 
       if (isSuperAdmin) {
-        setAuditLogs(await fetchOrderedCollection<AuditLogItem>('audit_logs', 'timestamp', 'desc', 100));
+        setAuditLogs(await safeFetchOrderedCollection<AuditLogItem>('audit_logs', 'timestamp', 'desc', 100));
       }
     } finally {
       setLoadingData(false);
