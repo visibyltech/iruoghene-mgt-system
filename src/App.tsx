@@ -532,7 +532,7 @@ const SMISWorkspace: React.FC = () => {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
-          {route === 'overview' && (
+          {route === 'overview' && !showSchoolSetup && (
             <OverviewDashboard
               settings={settings}
               departments={departments}
