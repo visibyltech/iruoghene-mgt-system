@@ -28,6 +28,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { LoadingScreen } from './components/LoadingScreen';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { OverviewDashboard } from './components/OverviewDashboard';
+import { SchoolSetupView } from './components/SchoolSetupView';
 import { ClassDetailPage } from './components/ClassDetailPage';
 import { StaffRBACView } from './components/StaffRBACView';
 import { AuditLogsView } from './components/AuditLogsView';
@@ -128,6 +129,7 @@ const SMISWorkspace: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [initializing, setInitializing] = useState(false);
+  const [showSchoolSetup, setShowSchoolSetup] = useState(false);
 
   // School state collections
   const [settings, setSettings] = useState<SchoolSettings | null>(null);
@@ -544,8 +546,19 @@ const SMISWorkspace: React.FC = () => {
               isSuperAdmin={isSuperAdmin}
               onNavigate={navigate}
               onOpenClass={(classId) => { setSelectedClassId(classId); navigate('class_detail'); }}
-              onInitializeBaseline={handleInitializeBaseline}
+              onOpenSchoolSetup={() => setShowSchoolSetup(true)}
               initializing={initializing}
+            />
+          )}
+
+          {route === 'overview' && showSchoolSetup && isSuperAdmin && (
+            <SchoolSetupView
+              settings={settings}
+              departments={departments}
+              classes={classes}
+              fees={feeStructures}
+              onRefresh={loadWorkspaceData}
+              onClose={() => setShowSchoolSetup(false)}
             />
           )}
 
