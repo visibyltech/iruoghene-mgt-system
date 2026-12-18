@@ -57,7 +57,7 @@ const periodLabel: Record<Period, string> = {
 
 export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   settings, departments, classes, staffList, students, attendance, transactions, expenses,
-  admissions, isSuperAdmin, onNavigate, onOpenClass, onOpenSchoolSetup, initializing,
+  admissions, isSuperAdmin, onNavigate, onOpenClass, onOpenSchoolSetup, onInitializeBaseline, initializing,
 }) => {
   const [period, setPeriod] = useState<Period>('month');
   const now = new Date();
