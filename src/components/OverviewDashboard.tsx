@@ -24,6 +24,7 @@ interface OverviewDashboardProps {
   onNavigate: (route: PortalRoute) => void;
   onOpenClass: (classId: string) => void;
   onOpenSchoolSetup: () => void;
+  onInitializeBaseline: () => void;
   initializing: boolean;
 }
 
