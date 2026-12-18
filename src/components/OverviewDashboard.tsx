@@ -117,10 +117,10 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
 
   return (
     <div className="space-y-5 pb-5 text-[#10291A]">
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#073B1B] via-[#0B5728] to-[#14763A] p-5 sm:p-7 text-white shadow-lg shadow-emerald-950/10">
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#073B1B] via-[#0B5728] to-[#14763A] p-4 sm:p-5 text-white shadow-lg shadow-emerald-950/10">
         <div className="absolute -right-12 -top-16 h-56 w-56 rounded-full border-[30px] border-white/5" />
         <div className="absolute right-20 bottom-[-70px] h-44 w-44 rounded-full bg-emerald-300/10 blur-2xl" />
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4">
             <img src={SCHOOL_LOGO_URL} alt={SCHOOL_NAME} className="h-16 w-16 rounded-2xl bg-white p-1.5 object-contain shadow-md sm:h-20 sm:w-20 shrink-0" />
             <div className="min-w-0">
@@ -130,10 +130,10 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
               <p className="mt-3 flex items-center gap-2 text-xs text-emerald-100/80"><CalendarDays className="h-3.5 w-3.5" /> {now.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} <span className="mx-1">·</span> Institutional overview</p>
             </div>
           </div>
-          <div className="relative flex flex-wrap gap-2">
-            {isSuperAdmin && <button onClick={onOpenSchoolSetup} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#0B5728] shadow hover:bg-emerald-50"><Sparkles className="h-4 w-4" />Set up school</button>}
-            <button onClick={() => onNavigate('finance')} className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur hover:bg-white/20"><CircleDollarSign className="h-4 w-4" /> Finance & Accounts <ArrowUpRight className="h-3.5 w-3.5" /></button>
-            {isSuperAdmin && <button onClick={() => onNavigate('staff_rbac')} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#0B5728] hover:bg-emerald-50"><ShieldCheck className="h-4 w-4" /> Staff access</button>}
+          <div className="relative grid grid-cols-2 gap-2 lg:min-w-[290px]">
+            {isSuperAdmin && <button type="button" onClick={onOpenSchoolSetup} className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-3 py-2.5 text-sm font-bold text-[#0B5728] shadow hover:bg-emerald-50"><Sparkles className="h-4 w-4" />Set up school</button>}
+            {isSuperAdmin && <button type="button" onClick={() => onNavigate('staff_rbac')} className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-[#0B5728] hover:bg-emerald-50"><ShieldCheck className="h-4 w-4" /> Staff access</button>}
+            <button type="button" onClick={() => onNavigate('finance')} className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur hover:bg-white/20"><CircleDollarSign className="h-4 w-4" /> Finance & Accounts <ArrowUpRight className="h-3.5 w-3.5" /></button>
           </div>
         </div>
       </section>
