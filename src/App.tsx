@@ -547,6 +547,7 @@ const SMISWorkspace: React.FC = () => {
               onNavigate={navigate}
               onOpenClass={(classId) => { setSelectedClassId(classId); navigate('class_detail'); }}
               onOpenSchoolSetup={() => setShowSchoolSetup(true)}
+              onInitializeBaseline={() => { void handleInitializeBaseline(); }}
               initializing={initializing}
             />
           )}
