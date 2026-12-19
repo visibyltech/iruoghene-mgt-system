@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Globe, Link2, ShieldCheck, Users, ImagePlus, Trash2 } from 'lucide-react';
 import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db, storage } from '../firebase';
+import { getDownloadURL, ref as storageRef, uploadBytes } from 'firebase/storage';
 import type {
   AnnouncementItem,
   Assessment,
@@ -52,6 +53,7 @@ export const WebsiteSyncView: React.FC<WebsiteSyncViewProps> = ({
   const [galleryCategory, setGalleryCategory] = useState('School Events');
   const [galleryDate, setGalleryDate] = useState(new Date().toISOString().slice(0, 10));
   const [galleryImageUrl, setGalleryImageUrl] = useState('');
+  const [galleryImageFile, setGalleryImageFile] = useState<File | null>(null);
   const [galleryBusy, setGalleryBusy] = useState(false);
   const [bridgeStatus, setBridgeStatus] = useState<{
     apiKeyConfigured?: boolean;
@@ -117,17 +119,27 @@ export const WebsiteSyncView: React.FC<WebsiteSyncViewProps> = ({
 
   const handlePublishGalleryPhoto = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!galleryTitle.trim() || !galleryImageUrl.trim()) return;
+    if (!galleryTitle.trim() || (!galleryImageFile && !galleryImageUrl.trim())) {
+      setNotice('Please enter a photo title and choose an image from your device gallery.');
+      return;
+    }
     setGalleryBusy(true);
     try {
       const id = `sitephoto_${Date.now()}`;
+      let imageUrl = galleryImageUrl.trim();
+      if (galleryImageFile) {
+        const safeName = galleryImageFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const imageRef = storageRef(storage, `school-website-gallery/${id}_${safeName}`);
+        const uploaded = await uploadBytes(imageRef, galleryImageFile, { contentType: galleryImageFile.type });
+        imageUrl = await getDownloadURL(uploaded.ref);
+      }
       await createDocumentWithId('gallery_photos', id, {
         title: galleryTitle.trim(), caption: galleryCaption.trim(), category: galleryCategory,
-        imageUrl: galleryImageUrl.trim(), eventDate: galleryDate, isDemo: false,
+        imageUrl, eventDate: galleryDate, isDemo: false,
         createdBy: 'Management System', published: true,
       });
       await logAudit('PUBLISHED_WEBSITE_GALLERY_PHOTO', 'gallery_photos', id, `Published website photo: ${galleryTitle}`);
-      setGalleryTitle(''); setGalleryCaption(''); setGalleryImageUrl('');
+      setGalleryTitle(''); setGalleryCaption(''); setGalleryImageUrl(''); setGalleryImageFile(null);
       setNotice('Photo saved to shared Firestore gallery. It will appear on the public school website.');
       await refreshGallery();
     } finally { setGalleryBusy(false); }
@@ -151,13 +163,11 @@ export const WebsiteSyncView: React.FC<WebsiteSyncViewProps> = ({
               Public Website & Parent Portal Synchronisation
             </h1>
             <p className="text-xs text-[#4E6554] mt-0.5">
-              Connects this private SMIS to {bridgeStatus?.websiteUrl || settings?.publicWebsiteUrl || 'the official public school website'} via shared database & authenticated APIs
+              Manage school photos and parent portal links for the official school website.
             </p>
           </div>
         </div>
-        <span className="text-xs font-mono text-[#0B4217]">
-          Project: {bridgeStatus?.firebaseProjectId || 'Synced'} · Bridge API: {bridgeStatus?.apiKeyConfigured ? 'Key Configured' : 'Set PUBLIC_WEBSITE_API_KEY'}
-        </span>
+
       </div>
 
       {notice && (
@@ -167,10 +177,10 @@ export const WebsiteSyncView: React.FC<WebsiteSyncViewProps> = ({
       )}
 
       <section className="rounded-xl border border-[#D8E6DC] bg-white p-6 space-y-4">
-        <div className="flex items-center gap-2"><ImagePlus className="h-5 w-5 text-[#118A27]"/><div><h2 className="text-base font-bold text-[#0D2112]">Public Website Gallery Manager</h2><p className="text-xs text-[#4E6554]">Publish school photos directly into the website's live gallery through shared Firebase.</p></div></div>
+        <div className="flex items-center gap-2"><ImagePlus className="h-5 w-5 text-[#118A27]"/><div><h2 className="text-base font-bold text-[#0D2112]">Public Website Gallery Manager</h2><p className="text-xs text-[#4E6554]">Choose photos from your phone or computer gallery and publish them to the school's live website.</p></div></div>
         <form onSubmit={handlePublishGalleryPhoto} className="grid gap-3 sm:grid-cols-2">
           <input required value={galleryTitle} onChange={e=>setGalleryTitle(e.target.value)} placeholder="Photo title" className="rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs"/>
-          <input required type="url" value={galleryImageUrl} onChange={e=>setGalleryImageUrl(e.target.value)} placeholder="Image URL (uploaded image link)" className="rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs sm:col-span-2"/>
+          <label className="sm:col-span-2 block rounded-lg border border-[#D8E6DC] p-3 text-xs text-[#4E6554]">Choose photo from gallery<input required={!galleryImageUrl} type="file" accept="image/*" onChange={e=>setGalleryImageFile(e.target.files?.[0] || null)} className="mt-2 block w-full text-xs"/><span className="mt-1 block">{galleryImageFile ? `Selected: ${galleryImageFile.name}` : 'Image file required'}</span></label>
           <input value={galleryCaption} onChange={e=>setGalleryCaption(e.target.value)} placeholder="Caption / description" className="rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs"/>
           <select value={galleryCategory} onChange={e=>setGalleryCategory(e.target.value)} className="rounded-lg border border-[#D8E6DC] bg-white px-3 py-2 text-xs"><option>School Events</option><option>Classroom Activities</option><option>Arts and Crafts</option><option>Exhibitions</option><option>Excursions</option><option>Cultural Activities</option><option>Sports and Games</option><option>Graduation Ceremonies</option></select>
           <input type="date" value={galleryDate} onChange={e=>setGalleryDate(e.target.value)} className="rounded-lg border border-[#D8E6DC] px-3 py-2 text-xs"/>
@@ -272,21 +282,6 @@ export const WebsiteSyncView: React.FC<WebsiteSyncViewProps> = ({
             )}
           </div>
 
-          <div className="rounded-xl border border-[#D8E6DC] bg-white p-6 space-y-2 text-xs">
-            <div className="flex items-center gap-2 text-[#0B4217] font-semibold">
-              <ShieldCheck className="w-4 h-4 text-[#118A27]" />
-              <span>Authenticated Public Website Integration Endpoints</span>
-            </div>
-            <p className="text-[#4E6554]">
-              Your existing public website connects securely without touching this staff application:
-            </p>
-            <ul className="space-y-1.5 font-mono text-[11px] text-[#0D2112] bg-[#F6FAF7] p-3 rounded-lg border border-[#D8E6DC]">
-              <li>GET /api/public-website/health (Header: X-Website-API-Key)</li>
-              <li>POST /api/public-website/paystack/initialize (Parent Paystack Checkout)</li>
-              <li>POST /api/paystack/webhook (Signed x-paystack-signature verification)</li>
-              <li>Firestore Rules: parent_portal_accounts/{'{parentUid}'} enforces published-only child reads</li>
-            </ul>
-          </div>
         </div>
       </div>
     </div>
