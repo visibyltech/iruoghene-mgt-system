@@ -44,6 +44,7 @@ import {
   fetchCollection,
   fetchOrderedCollection,
   initializeSchoolBaseline,
+  INITIAL_CLASSES,
 } from './services/smisData';
 import {
   SCHOOL_LOGO_URL,
@@ -104,6 +105,7 @@ const VALID_ROUTES: PortalRoute[] = [
   'staff_rbac',
   'audit_logs',
   'class_detail',
+  'school_setup',
 ];
 
 function getRouteFromHash(): PortalRoute {
@@ -129,7 +131,6 @@ const SMISWorkspace: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [initializing, setInitializing] = useState(false);
-  const [showSchoolSetup, setShowSchoolSetup] = useState(false);
 
   // School state collections
   const [settings, setSettings] = useState<SchoolSettings | null>(null);
@@ -532,11 +533,11 @@ const SMISWorkspace: React.FC = () => {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
-          {route === 'overview' && !showSchoolSetup && (
+          {route === 'overview' && (
             <OverviewDashboard
               settings={settings}
               departments={departments}
-              classes={staffProfile.role === 'teacher' ? classes.filter((cls) => staffProfile.assignedClasses.includes(cls.id)) : classes}
+              classes={staffProfile.role === 'teacher' ? classes.filter((cls) => staffProfile.assignedClasses.includes(cls.id)) : (classes.length ? classes : INITIAL_CLASSES as SchoolClass[])}
               staffList={staffList}
               students={students}
               attendance={attendance}
@@ -546,20 +547,22 @@ const SMISWorkspace: React.FC = () => {
               isSuperAdmin={isSuperAdmin}
               onNavigate={navigate}
               onOpenClass={(classId) => { setSelectedClassId(classId); navigate('class_detail'); }}
-              onOpenSchoolSetup={() => setShowSchoolSetup(true)}
+              onOpenSchoolSetup={() => navigate('school_setup')}
               onInitializeBaseline={() => { void handleInitializeBaseline(); }}
               initializing={initializing}
             />
           )}
 
-          {route === 'overview' && showSchoolSetup && isSuperAdmin && (
+          {route === 'school_setup' && isSuperAdmin && (
             <SchoolSetupView
               settings={settings}
               departments={departments}
-              classes={classes}
+              classes={classes.length ? classes : INITIAL_CLASSES as SchoolClass[]}
               fees={feeStructures}
               onRefresh={loadWorkspaceData}
-              onClose={() => setShowSchoolSetup(false)}
+              onInitializeBaseline={() => { void handleInitializeBaseline(); }}
+              initializing={initializing}
+              onClose={() => navigate('overview')}
             />
           )}
 
