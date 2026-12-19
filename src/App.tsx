@@ -40,6 +40,7 @@ import { AdmissionsView } from './components/AdmissionsView';
 import { SmsNotificationsView } from './components/SmsNotificationsView';
 import { WebsiteSyncView } from './components/WebsiteSyncView';
 import { DepartmentPortalsView } from './components/DepartmentPortalsView';
+import { StaffAcademicFinanceView } from './components/StaffAcademicFinanceView';
 import {
   fetchCollection,
   fetchOrderedCollection,
@@ -89,6 +90,7 @@ interface NavItem {
 const VALID_ROUTES: PortalRoute[] = [
   'overview',
   'teachers',
+  'staff_reports',
   'students',
   'examinations',
   'admissions',
@@ -361,6 +363,7 @@ const SMISWorkspace: React.FC = () => {
     const items: NavItem[] = [
       { id: 'overview', label: 'Executive Overview', icon: LayoutDashboard, group: 'Institution' },
       { id: 'teachers', label: 'Teachers & Classes', icon: GraduationCap, group: 'Academics' },
+      { id: 'staff_reports', label: 'Daily Reports, Notes & Finance', icon: FileCheck2, group: 'Academics' },
       { id: 'students', label: 'Student Registry', icon: Users, group: 'Academics' },
       { id: 'examinations', label: 'Examinations', icon: Award, group: 'Academics' },
       { id: 'academic', label: 'Academic & Timetables', icon: BookOpen, group: 'Academics' },
@@ -585,6 +588,16 @@ const SMISWorkspace: React.FC = () => {
               homework={homework}
               calendarEvents={calendarEvents}
               settings={settings}
+              onRefresh={loadWorkspaceData}
+            />
+          )}
+
+          {route === 'staff_reports' && (
+            <StaffAcademicFinanceView
+              staffList={staffList}
+              students={students}
+              classes={classes}
+              isSuperAdmin={isSuperAdmin}
               onRefresh={loadWorkspaceData}
             />
           )}
