@@ -162,6 +162,19 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
         <p className="mt-3 text-[11px] leading-relaxed text-[#789080]"><Clock3 className="mr-1 inline h-3 w-3" /> Financial totals use available transaction and expense dates. Transactions without a recorded date are excluded from the selected time period.</p>
       </section>
 
+      <section className="rounded-2xl border border-[#DCE9DF] bg-white p-4 shadow-sm">
+        <h2 className="text-sm font-bold text-[#10291A]">School operations quick access</h2>
+        <p className="mt-1 text-xs text-[#64816C]">Shortcuts to the new staff, student and reporting tools.</p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            {label:'Student fee status',icon:Wallet,route:'staff_reports' as PortalRoute},
+            {label:'Daily reports & lesson notes',icon:FileCheck2,route:'staff_reports' as PortalRoute},
+            {label:'Student records & search',icon:Users,route:'students' as PortalRoute},
+            {label:'Teacher profiles & invitations',icon:ShieldCheck,route:'staff_rbac' as PortalRoute},
+          ].map((shortcut) => { const Icon = shortcut.icon; return <button key={shortcut.label} type="button" onClick={() => onNavigate(shortcut.route)} className="flex min-h-20 flex-col items-start justify-center gap-2 rounded-xl bg-[#F1F8F3] p-3 text-left text-xs font-semibold text-[#0B5728] transition hover:bg-[#E4F2E8]"><Icon className="h-5 w-5 text-emerald-700"/><span>{shortcut.label}</span></button>; })}
+        </div>
+      </section>
+
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {kpis.map((item) => {
           const Icon = item.icon;
