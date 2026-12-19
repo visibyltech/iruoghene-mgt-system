@@ -127,7 +127,7 @@ const SMISWorkspace: React.FC = () => {
   } = useAuth();
 
   const [route, setRoute] = useState<PortalRoute>(getRouteFromHash);
-  const [selectedClassId, setSelectedClassId] = useState<string>('');
+  const [selectedClassId, setSelectedClassId] = useState<string>(() => new URLSearchParams(window.location.hash.split('?')[1] || '').get('classId') || '');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [initializing, setInitializing] = useState(false);
@@ -167,6 +167,7 @@ const SMISWorkspace: React.FC = () => {
     }
     const handlePop = () => {
       setRoute(getRouteFromHash());
+      setSelectedClassId(new URLSearchParams(window.location.hash.split('?')[1] || '').get('classId') || '');
     };
     window.addEventListener('popstate', handlePop);
     window.addEventListener('hashchange', handlePop);
@@ -546,7 +547,7 @@ const SMISWorkspace: React.FC = () => {
               admissions={admissions}
               isSuperAdmin={isSuperAdmin}
               onNavigate={navigate}
-              onOpenClass={(classId) => { setSelectedClassId(classId); navigate('class_detail'); }}
+              onOpenClass={(classId) => { setSelectedClassId(classId); setRoute('class_detail'); setSidebarOpen(false); window.history.pushState({ route: 'class_detail', classId }, '', `#/class_detail?classId=${encodeURIComponent(classId)}`); }}
               onOpenSchoolSetup={() => navigate('school_setup')}
               onInitializeBaseline={() => { void handleInitializeBaseline(); }}
               initializing={initializing}
@@ -568,7 +569,7 @@ const SMISWorkspace: React.FC = () => {
 
           {route === 'class_detail' && (
             <ClassDetailPage
-              schoolClass={classes.find((cls) => cls.id === selectedClassId) || null}
+              schoolClass={classes.find((cls) => cls.id === selectedClassId) || (selectedClassId ? classes.find((cls) => `${cls.name} ${cls.arm}`.trim().toLowerCase() === decodeURIComponent(selectedClassId).trim().toLowerCase()) : null) || null}
               students={students}
               attendance={attendance}
               onBack={() => navigate('overview')}
