@@ -536,7 +536,7 @@ const SMISWorkspace: React.FC = () => {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 pb-24 sm:p-6 sm:pb-6 max-w-7xl w-full mx-auto">
           {route === 'overview' && (
             <OverviewDashboard
               settings={settings}
@@ -711,6 +711,21 @@ const SMISWorkspace: React.FC = () => {
 
           {route === 'audit_logs' && <AuditLogsView logs={auditLogs} />}
         </main>
+
+        {/* Mobile quick navigation shares route state with the sidebar. */}
+        <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#D8E6DC] bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1 shadow-[0_-4px_16px_rgba(11,66,23,0.08)] backdrop-blur lg:hidden">
+          {navItems.filter((item) => ['overview', 'teachers', 'staff_reports', 'students', 'finance'].includes(item.id)).map((item) => {
+            const Icon = item.icon;
+            const active = route === item.id;
+            const shortLabel = item.id === 'overview' ? 'Home' : item.id === 'teachers' ? 'Classes' : item.id === 'staff_reports' ? 'Reports' : item.id === 'students' ? 'Students' : 'Finance';
+            return (
+              <button key={item.id} type="button" onClick={() => navigate(item.id)} aria-current={active ? 'page' : undefined} aria-label={item.label} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[10px] font-semibold ${active ? 'text-[#0B4217]' : 'text-[#6B7D70]'}`}>
+                <Icon className={`h-5 w-5 ${active ? 'text-[#118A27]' : ''}`} />
+                <span className="truncate">{shortLabel}</span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       <OfflineIndicator />
