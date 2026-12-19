@@ -388,6 +388,7 @@ export type PortalRoute =
   | 'secretariat'
   | 'academic'
   | 'teachers'
+  | 'staff_reports'
   | 'students'
   | 'examinations'
   | 'admissions'
