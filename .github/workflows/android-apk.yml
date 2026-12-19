@@ -71,7 +71,12 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          for attempt in 1 2 3 4; do
+            ./gradlew assembleDebug && exit 0
+            echo "Gradle build attempt $attempt failed; waiting before retry (dependency repositories may be rate-limiting requests)."
+            sleep $((attempt * 20))
+          done
+          exit 1
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
