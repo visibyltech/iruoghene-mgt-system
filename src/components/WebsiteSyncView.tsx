@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Globe, Link2, ShieldCheck, Users, ImagePlus, Trash2 } from 'lucide-react';
+import { Globe, Link2, Users, ImagePlus, Trash2 } from 'lucide-react';
 import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { db, storage } from '../firebase';
 import { getDownloadURL, ref as storageRef, uploadBytes } from 'firebase/storage';
@@ -36,7 +36,6 @@ export const WebsiteSyncView: React.FC<WebsiteSyncViewProps> = ({
   calendarEvents,
   homework,
   discipline,
-  settings,
   onRefresh,
 }) => {
   const { logAudit } = useAuth();
@@ -52,30 +51,9 @@ export const WebsiteSyncView: React.FC<WebsiteSyncViewProps> = ({
   const [galleryCaption, setGalleryCaption] = useState('');
   const [galleryCategory, setGalleryCategory] = useState('School Events');
   const [galleryDate, setGalleryDate] = useState(new Date().toISOString().slice(0, 10));
-  const [galleryImageUrl, setGalleryImageUrl] = useState('');
   const [galleryImageFile, setGalleryImageFile] = useState<File | null>(null);
   const [galleryBusy, setGalleryBusy] = useState(false);
-  const [bridgeStatus, setBridgeStatus] = useState<{
-    apiKeyConfigured?: boolean;
-    websiteUrl?: string;
-    firebaseProjectId?: string;
-  } | null>(null);
 
-  useEffect(() => {
-    callSecuredApi<{
-      publicWebsite?: {
-        apiKeyConfigured?: boolean;
-        websiteUrl?: string;
-        firebaseProjectId?: string;
-      };
-    }>('/api/integrations/status')
-      .then((res) => {
-        if (res.ok && res.data.publicWebsite) {
-          setBridgeStatus(res.data.publicWebsite);
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   const handleLinkParentAccount = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,14 +97,14 @@ export const WebsiteSyncView: React.FC<WebsiteSyncViewProps> = ({
 
   const handlePublishGalleryPhoto = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!galleryTitle.trim() || (!galleryImageFile && !galleryImageUrl.trim())) {
+    if (!galleryTitle.trim() || !galleryImageFile) {
       setNotice('Please enter a photo title and choose an image from your device gallery.');
       return;
     }
     setGalleryBusy(true);
     try {
       const id = `sitephoto_${Date.now()}`;
-      let imageUrl = galleryImageUrl.trim();
+      let imageUrl = '';
       if (galleryImageFile) {
         const safeName = galleryImageFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
         const imageRef = storageRef(storage, `school-website-gallery/${id}_${safeName}`);
@@ -139,7 +117,7 @@ export const WebsiteSyncView: React.FC<WebsiteSyncViewProps> = ({
         createdBy: 'Management System', published: true,
       });
       await logAudit('PUBLISHED_WEBSITE_GALLERY_PHOTO', 'gallery_photos', id, `Published website photo: ${galleryTitle}`);
-      setGalleryTitle(''); setGalleryCaption(''); setGalleryImageUrl(''); setGalleryImageFile(null);
+      setGalleryTitle(''); setGalleryCaption(''); setGalleryImageFile(null);
       setNotice('Photo saved to shared Firestore gallery. It will appear on the public school website.');
       await refreshGallery();
     } finally { setGalleryBusy(false); }
