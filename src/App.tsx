@@ -569,7 +569,7 @@ const SMISWorkspace: React.FC = () => {
 
           {route === 'class_detail' && (
             <ClassDetailPage
-              schoolClass={(classes.length ? classes : INITIAL_CLASSES as SchoolClass[]).find((cls) => cls.id === selectedClassId) || ((classes.length ? classes : INITIAL_CLASSES as SchoolClass[]).find((cls) => `${cls.name} ${cls.arm}`.trim().toLowerCase() === decodeURIComponent(selectedClassId).trim().toLowerCase())) || null}
+              schoolClass={[...INITIAL_CLASSES as SchoolClass[], ...classes].find((cls) => cls.id === selectedClassId) || [...INITIAL_CLASSES as SchoolClass[], ...classes].find((cls) => `${cls.name} ${cls.arm}`.trim().toLowerCase() === decodeURIComponent(selectedClassId).trim().toLowerCase()) || [...INITIAL_CLASSES as SchoolClass[], ...classes].find((cls) => cls.id.toLowerCase().replace(/[^a-z0-9]/g, '') === decodeURIComponent(selectedClassId).toLowerCase().replace(/[^a-z0-9]/g, '')) || null}
               students={students}
               attendance={attendance}
               onBack={() => navigate('overview')}
