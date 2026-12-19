@@ -64,6 +64,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
   const [activeTab, setActiveTab] = useState<'staff' | 'requests' | 'invites' | 'departments'>('staff');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [onboardingLink, setOnboardingLink] = useState<string | null>(null);
   const [requestClassSelections, setRequestClassSelections] = useState<Record<string, string[]>>({});
 
   // New Staff Invite Form
@@ -157,7 +158,9 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
       setInviteName('');
       setInvitePhone('');
       setInviteClasses([]);
-      setFeedback(`Staff invitation created for ${emailClean}. They will receive their exact role and permissions on Google sign-in.`);
+      const link = `${window.location.origin}${window.location.pathname}?staffInvite=${encodeURIComponent(emailClean)}`;
+      setOnboardingLink(link);
+      setFeedback(`Staff profile invitation created for ${inviteName.trim()}. Send them the onboarding link below so they can create a password and sign in.`);
       await onRefresh();
     } finally {
       setBusy(false);
@@ -513,7 +516,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
             <div className="flex items-center gap-2">
               <UserPlus className="w-4 h-4 text-[#118A27]" />
               <h2 className="text-base font-semibold text-[#0D2112]">
-                Authorise New Staff Account
+                Create Staff Profile & Onboarding Link
               </h2>
             </div>
 
@@ -529,7 +532,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4E6554] mb-1">Staff Google Email</label>
+                <label className="block text-xs font-medium text-[#4E6554] mb-1">Staff Email Address</label>
                 <input
                   required
                   type="email"
@@ -670,7 +673,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
               className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#0B4217] py-2.5 text-xs font-semibold text-white hover:bg-[#118A27] cursor-pointer"
             >
               <Check className="w-4 h-4" />
-              <span>Authorise Staff Account</span>
+              <span>Create Profile & Generate Sign-In Link</span>
             </button>
           </form>
 
@@ -680,7 +683,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
             </h2>
             {staffInvites.length === 0 ? (
               <p className="text-xs text-[#4E6554]">
-                No pending or claimed staff invitations yet. Add an email on the left so staff can sign in securely.
+                No staff profiles or onboarding invitations yet. Create one on the left; a unique email-bound setup link will be generated for the staff member.
               </p>
             ) : (
               <div className="divide-y divide-[#D8E6DC]">
