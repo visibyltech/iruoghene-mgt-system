@@ -885,6 +885,56 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
+    // Teacher daily reports: teachers submit their own records; leadership can review all.
+    match /teacher_daily_reports/{reportId} {
+      allow get: if isValidId(reportId) && (isSuperAdmin() || (isActiveStaff() && resource.data.staffUid == request.auth.uid));
+      allow list: if isSuperAdmin() || (isActiveStaff() && resource.data.staffUid == request.auth.uid);
+      allow create: if isValidId(reportId) && isActiveStaff() &&
+        incoming().staffUid == request.auth.uid && incoming().staffName == staffData().fullName &&
+        incoming().report is string && incoming().report.size() > 0 && incoming().report.size() <= 5000 &&
+        incoming().subject is string && incoming().subject.size() <= 120 &&
+        incoming().topicsCovered is string && incoming().topicsCovered.size() <= 1500 &&
+        incoming().classIds is list && incoming().classIds.size() <= 20 &&
+        incoming().date is string && incoming().createdAt == request.time;
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // Lesson-note metadata is staff-visible; file objects are protected by Storage rules.
+    match /lesson_notes/{noteId} {
+      allow get, list: if isSuperAdmin() || isActiveStaff();
+      allow create: if isValidId(noteId) && isActiveStaff() &&
+        incoming().staffUid == request.auth.uid && incoming().staffName == staffData().fullName &&
+        incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 160 &&
+        incoming().fileName is string && incoming().fileName.size() <= 200 &&
+        incoming().fileUrl is string && incoming().fileUrl.size() <= 1000 &&
+        incoming().storagePath is string && incoming().storagePath.matches('^lesson-notes/[^/]+/[^/]+
+      allow get: if isValidId(logId) && isSuperAdmin();
+      allow list: if isSuperAdmin() && resource.data.actorUid is string;
+      allow create: if isValidId(logId) && (isSuperAdmin() || isActiveStaff()) && isValidAuditLog(incoming());
+      allow update, delete: if false;
+    }
+  }
+}
+) &&
+        incoming().classIds is list && incoming().classIds.size() <= 20 &&
+        incoming().subject is string && incoming().subject.size() <= 120 &&
+        incoming().createdAt == request.time;
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // Staff inbox messages can only be authored by the Super Admin and read by active staff.
+    match /staff_messages/{messageId} {
+      allow get, list: if isValidId(messageId) && isActiveStaff();
+      allow create: if isValidId(messageId) && isSuperAdmin() &&
+        incoming().title is string && incoming().title.size() <= 160 &&
+        incoming().body is string && incoming().body.size() > 0 && incoming().body.size() <= 5000 &&
+        incoming().authorUid == request.auth.uid && incoming().authorName is string &&
+        incoming().audience == 'all_staff' && incoming().active == true &&
+        incoming().createdAt == request.time;
+      allow update: if isSuperAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
     match /audit_logs/{logId} {
       allow get: if isValidId(logId) && isSuperAdmin();
       allow list: if isSuperAdmin() && resource.data.actorUid is string;
