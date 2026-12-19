@@ -278,6 +278,8 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
         </div>
       )}
 
+      {onboardingLink && <section className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 space-y-2"><h2 className="text-sm font-bold text-[#0B4217]">Generated staff sign-in / password setup link</h2><p className="text-xs text-[#4E6554]">Send this link to the staff member you just authorised. They must use the exact invited email address to create their password. Keep this link private.</p><input readOnly value={onboardingLink} className="w-full rounded-lg border border-emerald-200 bg-white p-2 text-xs"/><div className="flex flex-wrap gap-2"><button type="button" onClick={() => { void navigator.clipboard?.writeText(onboardingLink).then(() => setFeedback('Onboarding link copied. Send it to the invited staff member.')).catch(() => setFeedback('Select and copy the onboarding link from the field above.')); }} className="rounded-lg bg-[#0B4217] px-4 py-2 text-xs font-bold text-white">Copy link</button><a href={onboardingLink} className="rounded-lg border border-emerald-300 bg-white px-4 py-2 text-xs font-bold text-[#0B4217]">Open setup page</a></div></section>}
+
       {activeTab === 'staff' && (
         <div className="space-y-4">
           <div className="rounded-xl border border-[#D8E6DC] bg-white overflow-hidden">
