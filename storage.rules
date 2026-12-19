@@ -1,0 +1,33 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function activeStaff() {
+      return signedIn() &&
+        firestore.exists(/databases/(default)/documents/staff/$(request.auth.uid)) &&
+        firestore.get(/databases/(default)/documents/staff/$(request.auth.uid)).data.status == 'active';
+    }
+    function superAdmin() {
+      return signedIn() && (
+        request.auth.uid == 'VAsdf6rHQkQllqCEbJFA1CmQ4w12' ||
+        request.auth.token.email == 'iruoghenedemonstrationschool@gmail.com' ||
+        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))
+      );
+    }
+    // Student passports are private school records, visible only to active staff.
+    match /student-passports/{studentId}/{fileName} {
+      allow read: if activeStaff() || superAdmin();
+      allow write: if (superAdmin() &&
+        request.resource.size < 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)'));
+    }
+    // Lesson notes support common classroom document formats, capped at 20 MB.
+    match /lesson-notes/{staffUid}/{fileName} {
+      allow read: if activeStaff() || superAdmin();
+      allow create: if activeStaff() && request.auth.uid == staffUid &&
+        request.resource.size < 20 * 1024 * 1024 &&
+        request.resource.contentType.matches('(application/pdf|application/msword|application/vnd.openxmlformats-officedocument.wordprocessingml.document|application/vnd.ms-powerpoint|application/vnd.openxmlformats-officedocument.presentationml.presentation|image/(jpeg|png))');
+      allow update, delete: if superAdmin() || (activeStaff() && request.auth.uid == staffUid);
+    }
+  }
+}
