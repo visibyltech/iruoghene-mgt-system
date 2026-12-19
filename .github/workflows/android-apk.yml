@@ -35,6 +35,31 @@ jobs:
         run: npx cap add android
       - name: Copy app into Android project
         run: npx cap sync android
+      - name: Apply school brand launcher icon
+        run: |
+          python3 - <<'PY'
+          from PIL import Image, ImageOps
+          from pathlib import Path
+          import glob
+          candidates = [
+            Path("public/assets/aistudio/IMG-20261215-WA0012_c7a9d593.jpg"),
+            Path("public/logo.png"), Path("public/logo.jpg"), Path("public/apple-touch-icon.png")
+          ]
+          source = next((p for p in candidates if p.exists()), None)
+          if not source:
+            raise SystemExit("School logo image not found; refusing to build generic launcher icon")
+          logo = Image.open(source).convert("RGBA")
+          # Crop centered to square, preserving the emblem and its colors.
+          side = min(logo.width, logo.height)
+          logo = logo.crop(((logo.width-side)//2, (logo.height-side)//2,
+                            (logo.width+side)//2, (logo.height+side)//2))
+          for density, size in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
+            folder=Path(f"android/app/src/main/res/mipmap-{density}")
+            folder.mkdir(parents=True, exist_ok=True)
+            icon=ImageOps.fit(logo,(size,size),method=Image.Resampling.LANCZOS)
+            icon.save(folder/"ic_launcher.png")
+            icon.save(folder/"ic_launcher_round.png")
+          PY
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
