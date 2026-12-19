@@ -35,6 +35,8 @@ jobs:
         run: npx cap add android
       - name: Copy app into Android project
         run: npx cap sync android
+      - name: Install image tooling for launcher icon
+        run: python3 -m pip install --user Pillow
       - name: Apply school brand launcher icon
         run: |
           python3 - <<'PY'
