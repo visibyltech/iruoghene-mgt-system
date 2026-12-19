@@ -1,0 +1,15 @@
+{
+  "appId": "com.visibyl.iruogheneschool",
+  "appName": "Iruoghene School Management",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1800,
+      "backgroundColor": "#064b20",
+      "showSpinner": false
+    }
+  }
+}
