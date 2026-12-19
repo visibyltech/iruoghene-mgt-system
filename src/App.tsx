@@ -464,7 +464,7 @@ const SMISWorkspace: React.FC = () => {
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
           {navItems.map((item) => {
-            const Icon = item.icon;
+            const Icon = item.id === 'staff_reports' ? MessageSquare : item.icon;
             const active = route === item.id;
             return (
               <button
@@ -717,7 +717,7 @@ const SMISWorkspace: React.FC = () => {
           {navItems.filter((item) => ['overview', 'teachers', 'staff_reports', 'students', 'finance'].includes(item.id)).map((item) => {
             const Icon = item.icon;
             const active = route === item.id;
-            const shortLabel = item.id === 'overview' ? 'Home' : item.id === 'teachers' ? 'Classes' : item.id === 'staff_reports' ? 'Messages' : item.id === 'students' ? 'Students' : 'Finance';
+            const shortLabel = item.id === 'overview' ? 'Home' : item.id === 'teachers' ? 'Classes' : item.id === 'staff_reports' ? 'Reports & Msgs' : item.id === 'students' ? 'Students' : 'Finance';
             return (
               <button key={item.id} type="button" onClick={() => navigate(item.id)} aria-current={active ? 'page' : undefined} aria-label={item.label} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[10px] font-semibold ${active ? 'text-[#0B4217]' : 'text-[#6B7D70]'}`}>
                 <Icon className={`h-5 w-5 ${active ? 'text-[#118A27]' : ''}`} />
