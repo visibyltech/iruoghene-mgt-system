@@ -152,7 +152,6 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
           permissions: invitePerms,
           salaryBasic: Number(inviteSalary) || 0,
           status: 'pending',
-          onboardingType: 'admin_created_invite',
         },
         false
       );
