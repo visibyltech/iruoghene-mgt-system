@@ -41,6 +41,7 @@ import { SmsNotificationsView } from './components/SmsNotificationsView';
 import { WebsiteSyncView } from './components/WebsiteSyncView';
 import { DepartmentPortalsView } from './components/DepartmentPortalsView';
 import { StaffAcademicFinanceView } from './components/StaffAcademicFinanceView';
+import { StaffMessagesView } from './components/StaffMessagesView';
 import {
   fetchCollection,
   fetchOrderedCollection,
@@ -91,6 +92,7 @@ const VALID_ROUTES: PortalRoute[] = [
   'overview',
   'teachers',
   'staff_reports',
+  'messages',
   'students',
   'examinations',
   'admissions',
@@ -363,7 +365,8 @@ const SMISWorkspace: React.FC = () => {
     const items: NavItem[] = [
       { id: 'overview', label: 'Executive Overview', icon: LayoutDashboard, group: 'Institution' },
       { id: 'teachers', label: 'Teachers & Classes', icon: GraduationCap, group: 'Academics' },
-      { id: 'staff_reports', label: 'Daily Reports, Notes & Finance', icon: FileCheck2, group: 'Academics' },
+      { id: 'staff_reports', label: 'Reports, Lesson Notes & Finance', icon: FileCheck2, group: 'Academics' },
+      { id: 'messages', label: 'Staff Messages', icon: MessageSquare, group: 'Communications' },
       { id: 'students', label: 'Student Registry', icon: Users, group: 'Academics' },
       { id: 'examinations', label: 'Examinations', icon: Award, group: 'Academics' },
       { id: 'academic', label: 'Academic & Timetables', icon: BookOpen, group: 'Academics' },
@@ -592,6 +595,10 @@ const SMISWorkspace: React.FC = () => {
             />
           )}
 
+          {route === 'messages' && (
+            <StaffMessagesView staffList={staffList} isSuperAdmin={isSuperAdmin} onRefresh={loadWorkspaceData} />
+          )}
+
           {route === 'staff_reports' && (
             <StaffAcademicFinanceView
               staffList={staffList}
@@ -720,7 +727,7 @@ const SMISWorkspace: React.FC = () => {
             { id: 'staff_reports' as PortalRoute, label: 'Reports', icon: FileCheck2 },
             { id: 'students' as PortalRoute, label: 'Students', icon: Users },
             { id: 'finance' as PortalRoute, label: 'Finance', icon: Wallet },
-            { id: 'staff_reports' as PortalRoute, label: 'Messages', icon: MessageSquare },
+            { id: 'messages' as PortalRoute, label: 'Messages', icon: MessageSquare },
           ].map((item) => {
             const Icon = item.icon;
             const active = route === item.id;
