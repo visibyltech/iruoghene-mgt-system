@@ -237,16 +237,19 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
   return (
     <div className="space-y-6 animate-settle">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-[#D8E6DC] bg-white p-6">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold text-[#0D2112]">
             Super Admin Governance, Departments & RBAC
           </h1>
           <p className="text-xs text-[#4E6554] mt-1">
             Create departments, onboard authorised staff accounts, assign classes, and configure granular permissions.
           </p>
+          <button type="button" onClick={() => setActiveTab('invites')} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#0B4217] px-4 py-2.5 text-xs font-bold text-white shadow-sm">
+            <UserPlus className="h-4 w-4" /> Create Teacher Profile & Generate Sign-In Link
+          </button>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg bg-[#EDF5EF] p-1">
+        <div className="flex min-w-0 max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-[#EDF5EF] p-1 touch-pan-x">
           {[
             { id: 'staff', label: `Active Staff (${staffList.length})` },
             { id: 'requests', label: `Teacher Requests (${teacherRequests.filter(r => r.status === 'pending').length})` },
