@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import React, { useEffect, useMemo, useState } from 'react';
+import { addDoc, collection, getDocs, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import type { StaffProfile } from '../types/smis';
@@ -14,6 +14,8 @@ export const StaffMessagesView: React.FC<Props> = ({ staffList, isSuperAdmin, on
   const [bulk, setBulk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [inbox, setInbox] = useState<any[]>([]);
+  useEffect(() => { if (isSuperAdmin || !user) return; void getDocs(collection(db, 'staff_messages')).then(snap => setInbox(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(m => m.active !== false && (m.audience === 'all_staff' || m.targetUid === user.uid)))).catch(e => setFeedback('Inbox could not load. Check Firestore permissions: ' + (e instanceof Error ? e.message : String(e)))); }, [isSuperAdmin, user]);
   const staff = useMemo(() => staffList.filter(s => s.status === 'active' && s.role !== 'super_admin' && [s.fullName,s.email,s.staffNumber,s.role].some(v => (v || '').toLowerCase().includes(search.toLowerCase()))), [staffList,search]);
 
   const send = async () => {
@@ -33,7 +35,7 @@ export const StaffMessagesView: React.FC<Props> = ({ staffList, isSuperAdmin, on
     finally { setBusy(false); }
   };
 
-  if (!isSuperAdmin) return <div className="rounded-xl border bg-white p-5"><h1 className="text-xl font-bold text-[#0B4217]">Staff Messages</h1><p className="mt-2 text-sm text-gray-600">Messages from the Super Admin appear in your staff inbox. Please use the Reports section for daily reports and lesson notes.</p></div>;
+  if (!isSuperAdmin) return <div className="space-y-4"><header className="rounded-xl border bg-white p-5"><h1 className="text-xl font-bold text-[#0B4217]">Staff Messages</h1><p className="mt-2 text-sm text-gray-600">Your inbox for direct messages and school-wide announcements from the Super Admin.</p></header><section className="rounded-xl border bg-white p-5 space-y-3">{inbox.length === 0 ? <p className="text-sm text-gray-500">No messages in your inbox yet.</p> : inbox.map(m => <article key={m.id} className="rounded-lg border p-4"><p className="font-semibold text-[#0B4217]">{m.title || 'Staff message'}</p><p className="text-xs text-gray-500">From {m.authorName || 'Super Admin'} · {m.audience === 'all_staff' ? 'School-wide announcement' : 'Direct message'}</p><p className="mt-2 whitespace-pre-wrap text-sm">{m.body}</p></article>)}</section></div>;
 
   return <div className="space-y-5">
     <header className="rounded-xl border border-[#D8E6DC] bg-white p-5"><h1 className="text-xl font-bold text-[#0B4217]">Staff Messages</h1><p className="mt-1 text-sm text-[#4E6554]">Choose a staff member for a private message or send one announcement to all active teachers and staff.</p>{feedback && <p role="status" className="mt-3 rounded-lg bg-[#EDF5EF] p-3 text-sm text-[#0B4217]">{feedback}</p>}</header>
