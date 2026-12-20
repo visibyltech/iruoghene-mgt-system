@@ -49,15 +49,9 @@ export const TeacherClassPortal: React.FC<TeacherClassPortalProps> = ({
   const { staffProfile, isSuperAdmin, logAudit } = useAuth();
 
   const accessibleClasses = useMemo(() => {
-    if (
-      isSuperAdmin ||
-      !staffProfile ||
-      staffProfile.role !== 'teacher' ||
-      staffProfile.assignedClasses.length === 0
-    ) {
-      return classes;
-    }
-    return classes.filter((c) => staffProfile.assignedClasses.includes(c.id));
+    if (isSuperAdmin || !staffProfile || staffProfile.role !== 'teacher') return classes;
+    // Teachers must never fall back to the whole school when their assignment is empty.
+    return classes.filter((c) => (staffProfile.assignedClasses || []).includes(c.id));
   }, [classes, isSuperAdmin, staffProfile]);
 
   const [sectionFilter, setSectionFilter] = useState<'all' | 'nursery' | 'primary' | 'secondary'>('all');
@@ -300,9 +294,9 @@ export const TeacherClassPortal: React.FC<TeacherClassPortalProps> = ({
     if (!currentClass || !staffProfile || !stuName.trim()) return;
     setBusy(true);
     try {
-      const num = students.length + 1;
-      const studentIdNumber = `IDS/2026/${String(num).padStart(4, '0')}`;
-      const id = `stu_${Date.now()}`;
+      const uniqueSuffix = `${Date.now()}${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+      const studentIdNumber = `IDS/2026/${uniqueSuffix}`;
+      const id = `stu_${uniqueSuffix}`;
       await createDocumentWithId('students', id, {
         studentIdNumber,
         fullName: stuName.trim(),
