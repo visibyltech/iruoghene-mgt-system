@@ -129,10 +129,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
       setFeedback('For a classroom teacher, select exactly one specific class (for example JSS 1 A or JSS 1 B) before generating the sign-in link.');
       return;
     }
-    if (inviteRole === 'teacher' && inviteClasses.length !== 1) {
-      setFeedback('For a classroom teacher, select exactly one specific class (for example JSS 1 A or JSS 1 B) before generating the sign-in link.');
-      return;
-    }
+    const assignedClassLabel = availableClasses.filter(cls => inviteClasses.includes(cls.id)).map(cls => `${cls.name} ${cls.arm}`).join(', ');
     setBusy(true);
     setFeedback(null);
     try {
@@ -171,7 +168,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
       setInviteClasses([]);
       const link = `${window.location.origin}${window.location.pathname}?staffInvite=${encodeURIComponent(emailClean)}`;
       setOnboardingLink(link);
-      setFeedback(`Staff profile created for ${inviteName.trim()} with ${inviteClasses.length ? availableClasses.filter(cls => inviteClasses.includes(cls.id)).map(cls => `${cls.name} ${cls.arm}`).join(', ') : 'the selected staff permissions'}. Send the generated link below so they can create a password and sign in.`);
+      setFeedback(`Staff profile created for ${inviteName.trim()} with ${assignedClassLabel || 'the selected staff permissions'}. Send the generated link below so they can create a password and sign in.`);
       await onRefresh();
     } finally {
       setBusy(false);
