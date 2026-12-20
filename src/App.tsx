@@ -584,7 +584,7 @@ const SMISWorkspace: React.FC = () => {
 
           {route === 'teachers' && (
             <TeacherClassPortal
-              classes={classes}
+              classes={classes.length ? classes : INITIAL_CLASSES as SchoolClass[]}
               students={students}
               attendance={attendance}
               assessments={assessments}
@@ -711,7 +711,7 @@ const SMISWorkspace: React.FC = () => {
               staffList={staffList}
               staffInvites={staffInvites}
               teacherRequests={teacherRequests}
-              classes={classes}
+              classes={classes.length ? classes : INITIAL_CLASSES as SchoolClass[]}
               onRefresh={loadWorkspaceData}
             />
           )}
