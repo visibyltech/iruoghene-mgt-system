@@ -639,7 +639,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
               <p className="text-xs font-semibold text-[#0D2112] mb-1.5">Assigned Classroom (required for teachers)</p>
               <p className="mb-2 text-[11px] text-[#64816C]">Choose the exact class this teacher is responsible for. A teacher will only see that classroom's students, register and attendance.</p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {classes.map((cls) => {
+                {availableClasses.map((cls) => {
                   const selected = inviteClasses.includes(cls.id);
                   return (
                     <button
@@ -656,7 +656,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
                           : 'border-[#D8E6DC] text-[#4E6554]'
                       }`}
                     >
-                      {cls.name} {cls.arm}
+                      {cls.name} {cls.arm} · {cls.section.toUpperCase()}
                     </button>
                   );
                 })}
