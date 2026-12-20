@@ -75,7 +75,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
   const [inviteDept, setInviteDept] = useState(departments[0]?.id || 'dept_academic');
   const [inviteRole, setInviteRole] = useState<StaffRole>('teacher');
   const [inviteSection, setInviteSection] = useState<'all' | SchoolSection>('primary');
-  const [inviteClasses, setInviteClasses] = useState<string[]>([]);
+  const [inviteClasses, setInviteClasses] = useState<string[]>([]);\n  const availableClasses = classes.length ? classes : INITIAL_CLASSES as SchoolClass[];
   const [inviteSubjects, setInviteSubjects] = useState('Mathematics, English Language');
   const [inviteSalary, setInviteSalary] = useState('120000');
   const [invitePerms, setInvitePerms] = useState<PermissionSet>(ROLE_PERMISSION_PRESETS.teacher);
@@ -122,7 +122,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
   const handleCreateInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     const emailClean = inviteEmail.trim().toLowerCase();
-    if (!emailClean || !inviteName.trim()) return;
+    if (!emailClean || !inviteName.trim()) return;\n    if (inviteRole === 'teacher' && inviteClasses.length !== 1) {\n      setFeedback('For a classroom teacher, select exactly one specific class (for example JSS 1 A or JSS 1 B) before generating the sign-in link.');\n      return;\n    }
     setBusy(true);
     setFeedback(null);
     try {
@@ -160,7 +160,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
       setInviteClasses([]);
       const link = `${window.location.origin}${window.location.pathname}?staffInvite=${encodeURIComponent(emailClean)}`;
       setOnboardingLink(link);
-      setFeedback(`Staff profile invitation created for ${inviteName.trim()}. Send them the onboarding link below so they can create a password and sign in.`);
+      setFeedback(`Staff profile created for ${inviteName.trim()} with ${inviteClasses.length ? availableClasses.filter(cls => inviteClasses.includes(cls.id)).map(cls => `${cls.name} ${cls.arm}`).join(', ') : 'the selected staff permissions'}. Send the generated link below so they can create a password and sign in.`);
       await onRefresh();
     } finally {
       setBusy(false);
@@ -481,7 +481,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
                             : 'border-[#D8E6DC] bg-white text-[#4E6554]'
                         }`}
                       >
-                        {cls.name} {cls.arm}
+                        {cls.name} {cls.arm} · {cls.section.toUpperCase()}
                       </button>
                     );
                   })}
