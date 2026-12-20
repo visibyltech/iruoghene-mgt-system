@@ -11,6 +11,7 @@ import {
   type StaffProfile,
   type StaffRole,
 } from '../types/smis';
+import { INITIAL_CLASSES } from '../services/smisData';
 import {
   createDocumentWithId,
   deleteDocumentById,
@@ -75,7 +76,8 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
   const [inviteDept, setInviteDept] = useState(departments[0]?.id || 'dept_academic');
   const [inviteRole, setInviteRole] = useState<StaffRole>('teacher');
   const [inviteSection, setInviteSection] = useState<'all' | SchoolSection>('primary');
-  const [inviteClasses, setInviteClasses] = useState<string[]>([]);\n  const availableClasses = classes.length ? classes : INITIAL_CLASSES as SchoolClass[];
+  const [inviteClasses, setInviteClasses] = useState<string[]>([]);
+  const availableClasses = classes.length ? classes : INITIAL_CLASSES as SchoolClass[];
   const [inviteSubjects, setInviteSubjects] = useState('Mathematics, English Language');
   const [inviteSalary, setInviteSalary] = useState('120000');
   const [invitePerms, setInvitePerms] = useState<PermissionSet>(ROLE_PERMISSION_PRESETS.teacher);
@@ -122,7 +124,15 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
   const handleCreateInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     const emailClean = inviteEmail.trim().toLowerCase();
-    if (!emailClean || !inviteName.trim()) return;\n    if (inviteRole === 'teacher' && inviteClasses.length !== 1) {\n      setFeedback('For a classroom teacher, select exactly one specific class (for example JSS 1 A or JSS 1 B) before generating the sign-in link.');\n      return;\n    }
+    if (!emailClean || !inviteName.trim()) return;
+    if (inviteRole === 'teacher' && inviteClasses.length !== 1) {
+      setFeedback('For a classroom teacher, select exactly one specific class (for example JSS 1 A or JSS 1 B) before generating the sign-in link.');
+      return;
+    }
+    if (inviteRole === 'teacher' && inviteClasses.length !== 1) {
+      setFeedback('For a classroom teacher, select exactly one specific class (for example JSS 1 A or JSS 1 B) before generating the sign-in link.');
+      return;
+    }
     setBusy(true);
     setFeedback(null);
     try {
@@ -136,7 +146,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
           phone: invitePhone.trim(),
           departmentId: inviteDept,
           role: inviteRole,
-          assignedSection: inviteSection,
+          assignedSection: inviteRole === 'teacher' && inviteClasses.length ? availableClasses.find(cls => cls.id === inviteClasses[0])?.section || inviteSection : inviteSection,
           assignedClasses: inviteClasses,
           assignedSubjects: inviteSubjects
             .split(',')
@@ -145,6 +155,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
           permissions: invitePerms,
           salaryBasic: Number(inviteSalary) || 0,
           status: 'pending',
+          onboardingType: 'admin_created_invite',
         },
         false
       );
@@ -460,7 +471,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
                   Assigned Classes (for Teacher Scoping)
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {classes.map((cls) => {
+                  {availableClasses.map((cls) => {
                     const selected = editingStaff.assignedClasses?.includes(cls.id);
                     return (
                       <button
@@ -481,7 +492,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
                             : 'border-[#D8E6DC] bg-white text-[#4E6554]'
                         }`}
                       >
-                        {cls.name} {cls.arm} · {cls.section.toUpperCase()}
+                        {cls.name} {cls.arm} · {cls.section.toUpperCase()} · {cls.section.toUpperCase()}
                       </button>
                     );
                   })}
@@ -625,8 +636,9 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
             </div>
 
             <div>
-              <p className="text-xs font-medium text-[#4E6554] mb-1.5">Assigned Classes</p>
-              <div className="flex flex-wrap gap-1.5">
+              <p className="text-xs font-semibold text-[#0D2112] mb-1.5">Assigned Classroom (required for teachers)</p>
+              <p className="mb-2 text-[11px] text-[#64816C]">Choose the exact class this teacher is responsible for. A teacher will only see that classroom's students, register and attendance.</p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {classes.map((cls) => {
                   const selected = inviteClasses.includes(cls.id);
                   return (
@@ -635,9 +647,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
                       type="button"
                       onClick={() =>
                         setInviteClasses(
-                          selected
-                            ? inviteClasses.filter((id) => id !== cls.id)
-                            : [...inviteClasses, cls.id]
+                          inviteRole === 'teacher' ? (selected ? [] : [cls.id]) : (selected ? inviteClasses.filter((id) => id !== cls.id) : [...inviteClasses, cls.id])
                         )
                       }
                       className={`rounded-md border px-2 py-1 text-[11px] font-medium cursor-pointer ${
@@ -674,7 +684,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
 
             <button
               type="submit"
-              disabled={busy}
+              disabled={busy || (inviteRole === 'teacher' && inviteClasses.length !== 1)}
               className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#0B4217] py-2.5 text-xs font-semibold text-white hover:bg-[#118A27] cursor-pointer"
             >
               <Check className="w-4 h-4" />
