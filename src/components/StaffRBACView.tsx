@@ -124,26 +124,15 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
 
   const handleCreateInvite = async (e: React.FormEvent) => {
     e.preventDefault();
-    const emailClean = inviteEmail.trim().toLowerCase().replace(/\\s+/g, '');
-    if (!inviteName.trim()) {
-      setFeedback('Please enter the staff member’s full name.');
-      return;
-    }
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(emailClean)) {
-      setFeedback('Please enter a valid email address, for example name@gmail.com. Check for missing @ or spaces.');
-      return;
-    }
+    const emailClean = inviteEmail.trim().toLowerCase();
+    if (!emailClean || !inviteName.trim()) return;
     if (inviteRole === 'teacher' && inviteClasses.length !== 1) {
       setFeedback('For a classroom teacher, select exactly one specific class (for example JSS 1 A or JSS 1 B) before generating the sign-in link.');
       return;
     }
     const assignedClassLabel = availableClasses.filter(cls => inviteClasses.includes(cls.id)).map(cls => `${cls.name} ${cls.arm}`).join(', ');
-    if (inviteRole === 'teacher' && inviteClasses.length !== 1) {
-      setFeedback('Please tap “Choose class” and select the exact classroom (for example Primary 1 A) before creating the teacher profile.');
-      return;
-    }
     setBusy(true);
-    setFeedback('Creating staff profile and sign-in link…');
+    setFeedback(null);
     try {
       await createDocumentWithId(
         'staff_invites',
@@ -181,9 +170,6 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
       setOnboardingLink(link);
       setFeedback(`Staff profile created for ${inviteName.trim()} with ${assignedClassLabel || 'the selected staff permissions'}. Send the generated link below so they can create a password and sign in.`);
       await onRefresh();
-    } catch (error) {
-      console.error('Staff onboarding failed:', error);
-      setFeedback(error instanceof Error ? `Could not create profile: ${error.message}` : 'Could not create profile. Check your connection and admin permissions, then try again.');
     } finally {
       setBusy(false);
     }
@@ -562,11 +548,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
                 <label className="block text-xs font-medium text-[#4E6554] mb-1">Staff Email Address</label>
                 <input
                   required
-                  type="text"
-                  inputMode="email"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
+                  type="email"
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
                   placeholder="grace.okafor@gmail.com"
@@ -710,8 +692,8 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
 
             <button
               type="submit"
-              disabled={busy}
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#0B4217] py-3 text-sm font-semibold text-white hover:bg-[#118A27] active:scale-[0.99] cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+              disabled={busy || (inviteRole === 'teacher' && inviteClasses.length !== 1)}
+              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#0B4217] py-2.5 text-xs font-semibold text-white hover:bg-[#118A27] cursor-pointer"
             >
               <Check className="w-4 h-4" />
               <span>Create Profile & Generate Sign-In Link</span>
