@@ -141,6 +141,7 @@ const SMISWorkspace: React.FC = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [staffList, setStaffList] = useState<StaffProfile[]>([]);
   const [staffInvites, setStaffInvites] = useState<StaffInvite[]>([]);
+  const [staffInviteLoadError, setStaffInviteLoadError] = useState<string | null>(null);
   const [teacherRequests, setTeacherRequests] = useState<TeacherSignupRequest[]>([]);
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
@@ -289,7 +290,15 @@ const SMISWorkspace: React.FC = () => {
       }
 
       if (isLeader || role === 'hr_officer') {
-        setStaffInvites(await safeFetchCollection<StaffInvite>('staff_invites', 100));
+        try {
+          const inviteRows = await fetchCollection<StaffInvite>('staff_invites', 100);
+          setStaffInvites(inviteRows);
+          setStaffInviteLoadError(null);
+        } catch (inviteError) {
+          console.error('Could not load authorised staff invitations:', inviteError);
+          setStaffInvites([]);
+          setStaffInviteLoadError(inviteError instanceof Error ? inviteError.message : 'Firestore denied or failed to load staff_invites.');
+        }
       }
       if (isSuperAdmin) {
         setTeacherRequests(await safeFetchCollection<TeacherSignupRequest>('staff_requests', 100));
@@ -710,6 +719,7 @@ const SMISWorkspace: React.FC = () => {
               departments={departments}
               staffList={staffList}
               staffInvites={staffInvites}
+              staffInviteLoadError={staffInviteLoadError}
               teacherRequests={teacherRequests}
               classes={classes.length ? classes : INITIAL_CLASSES as SchoolClass[]}
               onRefresh={loadWorkspaceData}

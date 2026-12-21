@@ -24,6 +24,7 @@ interface StaffRBACViewProps {
   departments: Department[];
   staffList: StaffProfile[];
   staffInvites: StaffInvite[];
+  staffInviteLoadError?: string | null;
   teacherRequests: TeacherSignupRequest[];
   classes: SchoolClass[];
   onRefresh: () => Promise<void>;
@@ -57,6 +58,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
   departments,
   staffList,
   staffInvites,
+  staffInviteLoadError,
   teacherRequests,
   classes,
   onRefresh,
@@ -293,6 +295,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
 
       {activeTab === 'staff' && (
         <div className="space-y-4">
+          {staffInviteLoadError && <div className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800"><strong>Could not load invited staff records.</strong><p className="mt-1">{staffInviteLoadError}</p><p className="mt-1">This is a Firestore read/permission issue, not an empty staff list. Check the browser console and deployed Firestore rules.</p></div>}
           {staffInvites.length > 0 && (
             <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
               <h2 className="text-sm font-bold text-amber-950">Authorised staff awaiting account activation ({staffInvites.length})</h2>
