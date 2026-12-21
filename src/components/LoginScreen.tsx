@@ -27,12 +27,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const inviteEmail = new URLSearchParams(window.location.search).get('staffInvite')?.trim().toLowerCase() || '';
   const handleInviteAccountSetup = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!inviteEmail) {
-      setLocalError('This setup link is missing its authorised staff email. Ask the administrator to generate a fresh link.');
+    if (!inviteEmail || email.trim().toLowerCase() !== inviteEmail) {
+      setLocalError('Use the exact email address authorised by your school administrator.');
       return;
     }
-    // The email is bound to the administrator-generated invitation URL.
-    // Do not compare it with the separate sign-in email field, which defaults to the school's admin account.
     setSigningIn(true); setLocalError(null);
     try {
       await createUserWithEmailAndPassword(auth, inviteEmail, password);
