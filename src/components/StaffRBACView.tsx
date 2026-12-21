@@ -293,6 +293,22 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
 
       {activeTab === 'staff' && (
         <div className="space-y-4">
+          {staffInvites.length > 0 && (
+            <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <h2 className="text-sm font-bold text-amber-950">Authorised staff awaiting account activation ({staffInvites.length})</h2>
+              <p className="mt-1 text-xs text-amber-800">Profile information is saved. These staff members will appear in the Active Staff table after they create their password through their invitation link.</p>
+              <div className="mt-3 divide-y divide-amber-200">
+                {staffInvites.map((inv) => (
+                  <div key={inv.id} className="py-3">
+                    <p className="text-sm font-semibold text-amber-950">{inv.fullName}</p>
+                    <p className="text-xs text-amber-800">{inv.email} · {inv.staffNumber} · {inv.role.replace('_', ' ')} · Awaiting activation</p>
+                    <p className="text-xs text-amber-800">Phone: {inv.phone || 'Not provided'} · Department: {departments.find(d => d.id === inv.departmentId)?.name || inv.departmentId}</p>
+                    <p className="text-xs text-amber-800">Class: {inv.assignedClasses?.map(cid => classes.find(cls => cls.id === cid)?.name || cid).join(', ') || 'Not assigned'}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           <div className="rounded-xl border border-[#D8E6DC] bg-white overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
