@@ -124,8 +124,15 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
 
   const handleCreateInvite = async (e: React.FormEvent) => {
     e.preventDefault();
-    const emailClean = inviteEmail.trim().toLowerCase();
-    if (!emailClean || !inviteName.trim()) return;
+    const emailClean = inviteEmail.trim().toLowerCase().replace(/\\s+/g, '');
+    if (!inviteName.trim()) {
+      setFeedback('Please enter the staff member’s full name.');
+      return;
+    }
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(emailClean)) {
+      setFeedback('Please enter a valid email address, for example name@gmail.com. Check for missing @ or spaces.');
+      return;
+    }
     if (inviteRole === 'teacher' && inviteClasses.length !== 1) {
       setFeedback('For a classroom teacher, select exactly one specific class (for example JSS 1 A or JSS 1 B) before generating the sign-in link.');
       return;
@@ -555,7 +562,11 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
                 <label className="block text-xs font-medium text-[#4E6554] mb-1">Staff Email Address</label>
                 <input
                   required
-                  type="email"
+                  type="text"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
                   placeholder="grace.okafor@gmail.com"
