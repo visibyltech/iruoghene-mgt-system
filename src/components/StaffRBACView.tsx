@@ -700,40 +700,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
             </button>
           </form>
 
-          <div className="lg:col-span-6 rounded-xl border border-[#D8E6DC] bg-white p-6">
-            <h2 className="text-base font-semibold text-[#0D2112] mb-3">
-              Staff Onboarding Queue
-            </h2>
-            {staffInvites.length === 0 ? (
-              <p className="text-xs text-[#4E6554]">
-                No staff profiles or onboarding invitations yet. Create one on the left; a unique email-bound setup link will be generated for the staff member.
-              </p>
-            ) : (
-              <div className="divide-y divide-[#D8E6DC]">
-                {staffInvites.map((inv) => (
-                  <div key={inv.id} className="py-3 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#0D2112] truncate">{inv.fullName}</p>
-                      <p className="text-[11px] text-[#4E6554] font-mono truncate">
-                        {inv.email} · {inv.role.replace('_', ' ')} · {inv.status}
-                      </p>
-                    </div>
-                    {isSuperAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => handleRevokeInvite(inv.id)}
-                        className="p-1.5 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
-                        aria-label="Revoke invite"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+
       )}
 
       {activeTab === 'departments' && (
