@@ -700,7 +700,7 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
             </button>
           </form>
 
-
+        </div>
       )}
 
       {activeTab === 'departments' && (
