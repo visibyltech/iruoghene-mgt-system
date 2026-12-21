@@ -554,7 +554,9 @@ service cloud.firestore {
         isHrOfficer() ||
         (isSignedIn() && request.auth.token.email.lower() == inviteEmail)
       );
-      allow list: if (isSuperAdmin() || isHrOfficer()) && resource.data.email is string;
+      // Firestore cannot filter documents by this rule condition during an unrestricted list query.
+      // Restrict listing by trusted role, and validate invite fields on create/update instead.
+      allow list: if isSuperAdmin() || isHrOfficer();
       allow create: if isValidEmailKey(inviteEmail) && (isSuperAdmin() || (isHrOfficer() && hasPerm('create'))) &&
         isValidStaffInvite(incoming()) && incoming().email == inviteEmail && incoming().createdAt == request.time;
       allow update: if isValidEmailKey(inviteEmail) && isValidStaffInvite(incoming()) && (

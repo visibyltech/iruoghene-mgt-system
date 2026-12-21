@@ -24,7 +24,6 @@ interface StaffRBACViewProps {
   departments: Department[];
   staffList: StaffProfile[];
   staffInvites: StaffInvite[];
-  staffInviteLoadError?: string | null;
   teacherRequests: TeacherSignupRequest[];
   classes: SchoolClass[];
   onRefresh: () => Promise<void>;
@@ -58,7 +57,6 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
   departments,
   staffList,
   staffInvites,
-  staffInviteLoadError,
   teacherRequests,
   classes,
   onRefresh,
@@ -295,23 +293,6 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
 
       {activeTab === 'staff' && (
         <div className="space-y-4">
-          {staffInviteLoadError && <div className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800"><strong>Could not load invited staff records.</strong><p className="mt-1">{staffInviteLoadError}</p><p className="mt-1">This is a Firestore read/permission issue, not an empty staff list. Check the browser console and deployed Firestore rules.</p></div>}
-          {staffInvites.length > 0 && (
-            <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-              <h2 className="text-sm font-bold text-amber-950">Authorised staff awaiting account activation ({staffInvites.length})</h2>
-              <p className="mt-1 text-xs text-amber-800">Profile information is saved. These staff members will appear in the Active Staff table after they create their password through their invitation link.</p>
-              <div className="mt-3 divide-y divide-amber-200">
-                {staffInvites.map((inv) => (
-                  <div key={inv.id} className="py-3">
-                    <p className="text-sm font-semibold text-amber-950">{inv.fullName}</p>
-                    <p className="text-xs text-amber-800">{inv.email} · {inv.staffNumber} · {inv.role.replace('_', ' ')} · Awaiting activation</p>
-                    <p className="text-xs text-amber-800">Phone: {inv.phone || 'Not provided'} · Department: {departments.find(d => d.id === inv.departmentId)?.name || inv.departmentId}</p>
-                    <p className="text-xs text-amber-800">Class: {inv.assignedClasses?.map(cid => classes.find(cls => cls.id === cid)?.name || cid).join(', ') || 'Not assigned'}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
           <div className="rounded-xl border border-[#D8E6DC] bg-white overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -380,22 +361,6 @@ export const StaffRBACView: React.FC<StaffRBACViewProps> = ({
               </table>
             </div>
           </div>
-
-          {staffInvites.length > 0 && (
-            <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-              <h2 className="text-sm font-bold text-amber-900">Staff profiles awaiting account setup ({staffInvites.length})</h2>
-              <p className="mt-1 text-xs text-amber-800">These staff members have been authorised and their profile details saved. They will move into Active Staff after they complete password setup using their invitation link.</p>
-              <div className="mt-3 divide-y divide-amber-200">
-                {staffInvites.map((inv) => (
-                  <div key={inv.id} className="py-3">
-                    <p className="text-sm font-semibold text-amber-950">{inv.fullName}</p>
-                    <p className="text-xs text-amber-800">{inv.email} · {inv.staffNumber} · {inv.role.replace('_', ' ')} · Awaiting account setup</p>
-                    <p className="text-xs text-amber-800">Phone: {inv.phone || 'Not provided'} · Class: {inv.assignedClasses?.map((cid) => classes.find((cls) => cls.id === cid)?.name || cid).join(', ') || 'Not assigned'}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
 
           {editingStaff && (
             <div className="rounded-xl border border-[#118A27] bg-white p-6 space-y-5">
