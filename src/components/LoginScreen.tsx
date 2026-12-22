@@ -133,7 +133,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   </div>
                 )}
 
-                <form onSubmit={handleEmailLogin} className="mt-6 space-y-3">
+                {!inviteEmail && <form onSubmit={handleEmailLogin} className="mt-6 space-y-3">
                   <label className="block text-sm font-medium text-[#0D2112]">
                     Email address
                     <input type="email" required autoComplete="username" value={email}
@@ -153,7 +153,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     <span>{signingIn ? 'Signing in…' : 'Sign In with Email'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
-                </form>
+                </form>}
                 {inviteEmail && <form onSubmit={handleInviteAccountSetup} className="mt-4 space-y-3 rounded-xl bg-[#F6FAF7] p-4">
                   <p className="text-sm font-semibold text-[#0B4217]">Set up your invited staff account</p>
                   <p className="text-xs leading-relaxed text-[#4E6554]">Your school administrator has authorised this email. Create a password to activate your assigned staff portal.</p>
