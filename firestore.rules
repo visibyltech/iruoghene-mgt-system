@@ -624,7 +624,9 @@ service cloud.firestore {
         (hasPerm('view') && isActiveStaff() && resource.data.classId in staffData().assignedClasses) ||
         (isActiveParent() && studentId in parentData().linkedStudentIds)
       );
-      allow create: if isValidId(studentId) && hasPerm('create') && canAccessClass(incoming().classId) &&
+      // Teachers may register students only into their own assigned classrooms.
+      allow create: if isValidId(studentId) &&
+        (isSuperAdmin() || (isActiveStaff() && staffData().role == 'teacher' && canAccessClass(incoming().classId))) &&
         isValidStudent(incoming()) && incoming().createdAt == request.time;
       allow update: if isValidId(studentId) && isValidStudent(incoming()) &&
         incoming().createdAt == existing().createdAt && (
