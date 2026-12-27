@@ -618,9 +618,11 @@ service cloud.firestore {
         (hasPerm('view') && canAccessClass(existing().classId)) ||
         isParentOfStudent(studentId)
       );
+      // Firestore rules are not filters: a collection query must be authorized
+      // for every possible result. Apply status filtering in the UI, not here.
       allow list: if (
-        (isSuperAdmin() && resource.data.status in ['active', 'graduated', 'withdrawn']) ||
-        (hasPerm('view') && isLeadershipOrOfficer() && resource.data.status in ['active', 'graduated', 'withdrawn']) ||
+        isSuperAdmin() ||
+        (hasPerm('view') && isLeadershipOrOfficer()) ||
         (hasPerm('view') && isActiveStaff() && resource.data.classId in staffData().assignedClasses) ||
         (isActiveParent() && studentId in parentData().linkedStudentIds)
       );
