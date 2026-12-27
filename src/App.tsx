@@ -548,15 +548,7 @@ const SMISWorkspace: React.FC = () => {
 
           <div className="flex items-center gap-2.5 shrink-0">
             <PWAInstallButton variant="header" />
-            <button
-              type="button"
-              onClick={loadWorkspaceData}
-              disabled={loadingData}
-              className="flex items-center gap-1.5 rounded-lg border border-[#D8E6DC] px-3 py-1.5 text-xs font-semibold text-[#0B4217] hover:bg-[#F6FAF7] cursor-pointer whitespace-nowrap"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">{loadingData ? 'Syncing...' : 'Sync Data'}</span>
-            </button>
+
           </div>
         </header>
 
