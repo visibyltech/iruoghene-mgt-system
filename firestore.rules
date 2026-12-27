@@ -909,15 +909,7 @@ service cloud.firestore {
         incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 160 &&
         incoming().fileName is string && incoming().fileName.size() <= 200 &&
         incoming().fileUrl is string && incoming().fileUrl.size() <= 1000 &&
-        incoming().storagePath is string && incoming().storagePath.matches('^lesson-notes/[^/]+/[^/]+
-      allow get: if isValidId(logId) && isSuperAdmin();
-      allow list: if isSuperAdmin() && resource.data.actorUid is string;
-      allow create: if isValidId(logId) && (isSuperAdmin() || isActiveStaff()) && isValidAuditLog(incoming());
-      allow update, delete: if false;
-    }
-  }
-}
-) &&
+        incoming().storagePath is string && incoming().storagePath.matches('^lesson-notes/[^/]+/[^/]+$') &&
         incoming().classIds is list && incoming().classIds.size() <= 20 &&
         incoming().subject is string && incoming().subject.size() <= 120 &&
         incoming().createdAt == request.time;
