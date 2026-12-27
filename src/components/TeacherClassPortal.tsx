@@ -353,6 +353,15 @@ export const TeacherClassPortal: React.FC<TeacherClassPortalProps> = ({
 
   return (
     <div className="space-y-6 animate-settle">
+      {/* Personalized teacher welcome */}
+      {!isSuperAdmin && staffProfile?.role === 'teacher' && (
+        <section className="rounded-2xl bg-gradient-to-br from-[#073B1B] via-[#0B5728] to-[#14763A] p-5 text-white shadow-md sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-100">Iruoghene Demonstration School · Teacher Portal</p>
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Welcome back, \${staffProfile.fullName || 'Teacher'}! 👋</h1>
+          <p className="mt-2 text-sm text-emerald-100">Your assigned classroom workspace is ready.</p>
+          <p className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold">{accessibleClasses.length ? accessibleClasses.map((c) => \`\${c.name} \${c.arm}\`).join(', ') : 'No classroom assigned yet'}</p>
+        </section>
+      )}
       {/* Class Selector Header */}
       <div className="rounded-xl border border-[#D8E6DC] bg-white p-6 space-y-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
