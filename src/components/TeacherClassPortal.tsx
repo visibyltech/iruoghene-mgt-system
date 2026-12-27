@@ -311,7 +311,7 @@ export const TeacherClassPortal: React.FC<TeacherClassPortalProps> = ({
         parentEmail: stuParentEmail.trim(),
         emergencyContact: `${stuParentName.trim()} (${stuParentPhone.trim()})`,
         medicalInfo: 'No known allergies recorded',
-        admissionNumber: `IDS/ADM/${String(num).padStart(4, '0')}`,
+        admissionNumber: `IDS/ADM/${uniqueSuffix.slice(-8)}`,
         classHistory: [`${settings?.activeSession || '2026/2027'}: ${currentClass.name} ${currentClass.arm}`],
         feeBilled: currentClass.section === 'nursery' ? 115000 : currentClass.section === 'primary' ? 150000 : 200000,
         feePaid: 0,
@@ -357,7 +357,7 @@ export const TeacherClassPortal: React.FC<TeacherClassPortalProps> = ({
       {!isSuperAdmin && staffProfile?.role === 'teacher' && (
         <section className="rounded-2xl bg-gradient-to-br from-[#073B1B] via-[#0B5728] to-[#14763A] p-5 text-white shadow-md sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-100">Iruoghene Demonstration School · Teacher Portal</p>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Welcome back, \${staffProfile.fullName || 'Teacher'}! 👋</h1>
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Welcome back, ${staffProfile.fullName || 'Teacher'}! 👋</h1>
           <p className="mt-2 text-sm text-emerald-100">Your assigned classroom workspace is ready.</p>
           <p className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold">{accessibleClasses.length ? accessibleClasses.map((c) => `${c.name} ${c.arm}`).join(', ') : 'No classroom assigned yet'}</p>
         </section>
