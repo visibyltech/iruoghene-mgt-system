@@ -216,10 +216,23 @@ const SMISWorkspace: React.FC = () => {
       const role = staffProfile.role;
       const isLeader = isSuperAdmin || role === 'admin';
       const isTeacher = role === 'teacher' && !isLeader;
-      const teacherClassScope =
-        isTeacher && staffProfile.assignedClasses.length > 0
-          ? [where('classId', 'in', staffProfile.assignedClasses.slice(0, 10))]
-          : [];
+      const teacherClassIds = isTeacher ? (staffProfile.assignedClasses || []) : [];
+      // Fetch all assigned classrooms in chunks so students in later classes don't disappear.
+      const fetchTeacherScoped = async <T,>(collectionName: string, maxRows: number): Promise<T[]> => {
+        if (!isTeacher) return safeFetchCollection<T>(collectionName, maxRows);
+        if (teacherClassIds.length === 0) return [];
+        const chunks: string[][] = [];
+        for (let i = 0; i < teacherClassIds.length; i += 10) chunks.push(teacherClassIds.slice(i, i + 10));
+        const results = await Promise.all(chunks.map((ids) =>
+          safeFetchCollection<T>(collectionName, maxRows, [where('classId', 'in', ids)])
+        ));
+        const unique = new Map<string, T>();
+        results.flat().forEach((row) => {
+          const id = (row as { id?: string }).id;
+          if (id) unique.set(id, row);
+        });
+        return Array.from(unique.values()).slice(0, maxRows);
+      };
 
       const [
         settingsRows,
@@ -262,11 +275,11 @@ const SMISWorkspace: React.FC = () => {
       // Class-scoped or leadership academic records
       if (!isTeacher || staffProfile.assignedClasses.length > 0) {
         const [stuRows, attRows, assRows, hwRows, discRows] = await Promise.all([
-          safeFetchCollection<Student>('students', 200, teacherClassScope),
-          safeFetchCollection<AttendanceRecord>('attendance', 200, teacherClassScope),
-          safeFetchCollection<Assessment>('assessments', 200, teacherClassScope),
-          safeFetchCollection<HomeworkItem>('homework', 100, teacherClassScope),
-          safeFetchCollection<DisciplineRecord>('discipline_records', 100, teacherClassScope),
+          fetchTeacherScoped<Student>('students', 200),
+          fetchTeacherScoped<AttendanceRecord>('attendance', 200),
+          fetchTeacherScoped<Assessment>('assessments', 200),
+          fetchTeacherScoped<HomeworkItem>('homework', 100),
+          fetchTeacherScoped<DisciplineRecord>('discipline_records', 100),
         ]);
         setStudents(stuRows);
         setAttendance(attRows);
