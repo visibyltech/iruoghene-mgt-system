@@ -359,7 +359,7 @@ export const TeacherClassPortal: React.FC<TeacherClassPortalProps> = ({
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-100">Iruoghene Demonstration School · Teacher Portal</p>
           <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Welcome back, \${staffProfile.fullName || 'Teacher'}! 👋</h1>
           <p className="mt-2 text-sm text-emerald-100">Your assigned classroom workspace is ready.</p>
-          <p className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold">{accessibleClasses.length ? accessibleClasses.map((c) => \`\${c.name} \${c.arm}\`).join(', ') : 'No classroom assigned yet'}</p>
+          <p className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold">{accessibleClasses.length ? accessibleClasses.map((c) => `${c.name} ${c.arm}`).join(', ') : 'No classroom assigned yet'}</p>
         </section>
       )}
       {/* Class Selector Header */}
