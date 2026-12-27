@@ -325,6 +325,14 @@ const SMISWorkspace: React.FC = () => {
     loadWorkspaceData();
   }, [loadWorkspaceData]);
 
+  // Teachers must never enter the institution-wide executive dashboard.
+  useEffect(() => {
+    if (staffProfile?.role === 'teacher' && route === 'overview') {
+      setRoute('teachers');
+      window.history.replaceState({ route: 'teachers' }, '', '#/teachers');
+    }
+  }, [staffProfile?.role, route]);
+
   const handleInitializeBaseline = async () => {
     if (initializing) return;
     setInitializing(true);
@@ -363,7 +371,7 @@ const SMISWorkspace: React.FC = () => {
     const role = staffProfile?.role;
     const isLeader = isSuperAdmin || role === 'admin';
     const items: NavItem[] = [
-      { id: 'overview', label: 'Executive Overview', icon: LayoutDashboard, group: 'Institution' },
+      ...(isLeader ? [{ id: 'overview' as PortalRoute, label: 'Executive Overview', icon: LayoutDashboard, group: 'Institution' }] : []),
       { id: 'teachers', label: 'Teachers & Classes', icon: GraduationCap, group: 'Academics' },
       { id: 'staff_reports', label: 'Reports, Lesson Notes & Finance', icon: FileCheck2, group: 'Academics' },
       { id: 'messages', label: 'Staff Messages', icon: MessageSquare, group: 'Communications' },
@@ -540,7 +548,7 @@ const SMISWorkspace: React.FC = () => {
         </header>
 
         <main className="flex-1 min-w-0 w-full max-w-7xl overflow-x-hidden p-4 pb-24 sm:p-6 sm:pb-6 mx-auto">
-          {route === 'overview' && (
+          {route === 'overview' && (isSuperAdmin || staffProfile.role === 'admin') && (
             <OverviewDashboard
               settings={settings}
               departments={departments}
@@ -722,7 +730,7 @@ const SMISWorkspace: React.FC = () => {
         {/* Mobile quick navigation shares route state with the sidebar. */}
         <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 flex w-full border-t border-[#D8E6DC] bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1 shadow-[0_-4px_16px_rgba(11,66,23,0.08)] backdrop-blur lg:hidden">
           {[
-            { id: 'overview' as PortalRoute, label: 'Home', icon: LayoutDashboard },
+            ...(isSuperAdmin || staffProfile.role === 'admin' ? [{ id: 'overview' as PortalRoute, label: 'Home', icon: LayoutDashboard }] : [{ id: 'teachers' as PortalRoute, label: 'My Classes', icon: GraduationCap }]),
             { id: 'teachers' as PortalRoute, label: 'Classes', icon: GraduationCap },
             { id: 'staff_reports' as PortalRoute, label: 'Reports', icon: FileCheck2 },
             { id: 'students' as PortalRoute, label: 'Students', icon: Users },
